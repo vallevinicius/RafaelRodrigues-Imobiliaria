@@ -1,0 +1,672 @@
+'use client';
+
+import { useState } from 'react';
+import { ArrowLeft, Plus, Trash2, ImageIcon } from 'lucide-react';
+import type { Imovel, ImovelAtributo, ImovelTipo, TransacaoTipo } from '@/types';
+import { upsertImovelApi } from '@/lib/imoveis-store';
+
+// ── Constantes ───────────────────────────────────────────
+
+const TIPOS: { value: ImovelTipo; label: string }[] = [
+  { value: 'casa', label: 'Casa' },
+  { value: 'apartamento', label: 'Apartamento' },
+  { value: 'cobertura', label: 'Cobertura' },
+  { value: 'terreno', label: 'Terreno' },
+  { value: 'comercial', label: 'Comercial' },
+];
+
+const TRANSACOES: { value: TransacaoTipo; label: string }[] = [
+  { value: 'venda', label: 'Venda' },
+  { value: 'locacao', label: 'Locação' },
+];
+
+const ATRIBUTOS_PADRAO: ImovelAtributo[] = [
+  { icon: 'wifi', label: 'Wi-Fi' },
+  { icon: 'shield', label: 'Portaria 24h' },
+  { icon: 'shield', label: 'Cond. Fechado' },
+  { icon: 'dumbbell', label: 'Academia' },
+  { icon: 'waves', label: 'Piscina' },
+  { icon: 'waves', label: 'Vista Mar' },
+  { icon: 'flame', label: 'Churrasqueira' },
+  { icon: 'flame', label: 'Lareira' },
+  { icon: 'trees', label: 'Área Verde' },
+  { icon: 'trees', label: 'Quintal' },
+  { icon: 'zap', label: 'Energia Solar' },
+  { icon: 'droplets', label: 'Água e Esgoto' },
+  { icon: 'car', label: 'Garagem Coberta' },
+  { icon: 'tag', label: 'Mobiliado' },
+  { icon: 'tag', label: 'Semimobiliado' },
+];
+
+const BAIRROS = [
+  'Água Branca', 'Alvorada', 'Areal', 'Asfalto Velho', 'Aterrado',
+  'Bacaxá', 'Barra Nova', 'Barreira', 'Basiléa', 'Bicuíba',
+  'Bonsucesso', 'Boqueirão', "Caixa d' Água", 'Centro', 'Comum',
+  'Condado de Bacaxá', 'Coqueiral', 'De Fátima', 'Engenho Grande',
+  'Gravatá', 'Guarani', 'Ipitangas', 'Itaúna', 'Jaconé', 'Jardim',
+  'Jardim Ipitangas', 'Leigos', 'Madressilva', 'Mombaça', 'Morro dos Pregos',
+  'Palmital', 'Parque Marina', 'Porto da Roça I', 'Porto da Roça II',
+  'Porto Novo', 'Raia', 'Retiro', "Rio d' Areia", 'Rio Mole', 'Rio Seco',
+  'Sampaio Correia', 'São Geraldo', 'Serra de Mato Grosso', 'Tinguí',
+  'Verde Vale', 'Vilatur',
+];
+
+const TIPO_PREFIXO: Record<ImovelTipo, string> = {
+  apartamento: 'AP',
+  casa: 'CS',
+  cobertura: 'CO',
+  terreno: 'TR',
+  comercial: 'CM',
+};
+
+// ── Helpers de estilo ─────────────────────────────────────
+
+function cls(error?: string) {
+  return [
+    'w-full px-3 py-2.5 outline-none transition-colors',
+    'bg-[var(--color-surface-2)] text-[var(--color-text)]',
+    error ? 'border border-red-500' : 'border border-[var(--color-border)]',
+    'focus:border-[var(--color-primary)]',
+  ].join(' ');
+}
+
+// ── Sub-componentes ───────────────────────────────────────
+
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-3 mb-4 mt-8">
+      <h2
+        className="font-bold uppercase tracking-widest shrink-0"
+        style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}
+      >
+        {children}
+      </h2>
+      <div className="flex-1 h-px" style={{ background: 'var(--color-border)' }} />
+    </div>
+  );
+}
+
+function Field({
+  label,
+  children,
+  error,
+  half,
+}: {
+  label: string;
+  children: React.ReactNode;
+  error?: string;
+  half?: boolean;
+}) {
+  return (
+    <div className={half ? '' : ''}>
+      <label
+        className="block mb-1.5 font-bold uppercase tracking-widest"
+        style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}
+      >
+        {label}
+      </label>
+      {children}
+      {error && (
+        <p className="mt-1 text-red-400" style={{ fontSize: 'var(--text-xs)' }}>
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ── Tipo do formulário ────────────────────────────────────
+
+type FormData = Omit<Imovel, 'id'> & { id: string };
+
+function emptyForm(): FormData {
+  const id = `imovel-${Date.now()}`;
+  return {
+    id,
+    codigo: `CS-${String(Date.now()).slice(-4)}`,
+    titulo: '',
+    descricao: '',
+    tipo: 'casa',
+    transacao: 'venda',
+    preco: 0,
+    precoNegociavel: false,
+    condominio: undefined,
+    iptu: undefined,
+    dormitorios: 0,
+    suites: 0,
+    banheiros: 0,
+    vagas: 0,
+    areaTotal: 0,
+    areaConstruida: undefined,
+    bairro: '',
+    cidade: 'Saquarema',
+    estado: 'RJ',
+    images: [''],
+    atributos: [],
+    destaque: false,
+    disponivel: true,
+  };
+}
+
+// ── Componente principal ──────────────────────────────────
+
+interface Props {
+  imovel: Imovel | null;
+  apiKey: string;
+  onSave: () => void;
+  onCancel: () => void;
+}
+
+export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) {
+  const [form, setForm] = useState<FormData>(() =>
+    imovel ? { ...imovel } : emptyForm()
+  );
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [customAtributo, setCustomAtributo] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const isEditing = Boolean(imovel);
+
+  // ── Helpers de atualização ────────────────────────────
+
+  function update(patch: Partial<FormData>) {
+    setForm((prev) => ({ ...prev, ...patch }));
+    const keys = Object.keys(patch);
+    setErrors((prev) => {
+      const next = { ...prev };
+      keys.forEach((k) => delete next[k]);
+      return next;
+    });
+  }
+
+  function setImage(idx: number, url: string) {
+    const imgs = [...form.images];
+    imgs[idx] = url;
+    update({ images: imgs });
+  }
+
+  function addImage() { update({ images: [...form.images, ''] }); }
+
+  function removeImage(idx: number) {
+    update({ images: form.images.filter((_, i) => i !== idx) });
+  }
+
+  function toggleAtributo(attr: ImovelAtributo) {
+    const key = `${attr.icon}|${attr.label}`;
+    const exists = form.atributos.some((a) => `${a.icon}|${a.label}` === key);
+    update({
+      atributos: exists
+        ? form.atributos.filter((a) => `${a.icon}|${a.label}` !== key)
+        : [...form.atributos, attr],
+    });
+  }
+
+  function addCustomAtributo() {
+    if (!customAtributo.trim()) return;
+    update({ atributos: [...form.atributos, { icon: 'tag', label: customAtributo.trim() }] });
+    setCustomAtributo('');
+  }
+
+  function removeAtributo(idx: number) {
+    update({ atributos: form.atributos.filter((_, i) => i !== idx) });
+  }
+
+  function handleTipoChange(tipo: ImovelTipo) {
+    const prefix = TIPO_PREFIXO[tipo];
+    const novoCodigo = !imovel ? `${prefix}-${String(Date.now()).slice(-4)}` : form.codigo;
+    update({ tipo, codigo: novoCodigo });
+  }
+
+  // ── Validação ─────────────────────────────────────────
+
+  function validate(): boolean {
+    const errs: Record<string, string> = {};
+    if (!form.titulo.trim()) errs.titulo = 'Obrigatório';
+    if (!form.codigo.trim()) errs.codigo = 'Obrigatório';
+    if (!form.bairro) errs.bairro = 'Selecione o bairro';
+    if (!form.descricao.trim()) errs.descricao = 'Obrigatório';
+    if (!form.preco || form.preco <= 0) errs.preco = 'Informe o preço';
+    if (!form.areaTotal || form.areaTotal <= 0) errs.areaTotal = 'Informe a área';
+    if (form.images.filter((u) => u.trim() !== '').length === 0)
+      errs.images = 'Adicione ao menos uma foto';
+    setErrors(errs);
+    return Object.keys(errs).length === 0;
+  }
+
+  // ── Salvar ────────────────────────────────────────────
+
+  async function handleSave() {
+    if (!validate()) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    setSaving(true);
+    const clean: Imovel = {
+      ...form,
+      images: form.images.filter((u) => u.trim() !== ''),
+      condominio: form.condominio || undefined,
+      iptu: form.iptu || undefined,
+      areaConstruida: form.areaConstruida || undefined,
+    };
+    try {
+      await upsertImovelApi(clean, apiKey);
+      onSave();
+    } catch {
+      setSaving(false);
+    }
+  }
+
+  // ── Render ────────────────────────────────────────────
+
+  return (
+    <div
+      className="min-h-screen"
+      style={{ background: '#0e0e0e', color: 'var(--color-text)', fontFamily: 'var(--font-body)' }}
+    >
+      {/* Header fixo */}
+      <header
+        className="sticky top-0 z-20 flex items-center justify-between px-6 py-4"
+        style={{ background: 'var(--color-surface)', borderBottom: '1px solid var(--color-border)' }}
+      >
+        <div className="flex items-center gap-3">
+          <button
+            onClick={onCancel}
+            className="flex items-center gap-1.5 transition-colors hover:text-white"
+            style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}
+          >
+            <ArrowLeft size={15} /> Voltar
+          </button>
+          <span style={{ color: 'var(--color-border)' }}>|</span>
+          <h1
+            className="font-bold uppercase tracking-widest text-white"
+            style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-sm)' }}
+          >
+            {isEditing ? `Editar — ${form.codigo}` : 'Novo Imóvel'}
+          </h1>
+        </div>
+        <button
+          onClick={handleSave}
+          disabled={saving}
+          className="px-6 py-2.5 font-bold uppercase tracking-widest text-white transition-colors disabled:opacity-50"
+          style={{ background: 'var(--color-primary)', fontSize: 'var(--text-xs)' }}
+        >
+          {saving ? 'Salvando…' : isEditing ? 'Salvar Alterações' : 'Publicar Imóvel'}
+        </button>
+      </header>
+
+      {/* Erros gerais */}
+      {Object.keys(errors).length > 0 && (
+        <div className="max-w-4xl mx-auto px-6 pt-6">
+          <div className="px-4 py-3 text-red-400 border border-red-500/30 bg-red-500/10" style={{ fontSize: 'var(--text-sm)' }}>
+            Corrija os campos destacados antes de salvar.
+          </div>
+        </div>
+      )}
+
+      <div className="max-w-4xl mx-auto px-6 pb-16">
+
+        {/* ── Identificação ── */}
+        <SectionTitle>Identificação</SectionTitle>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Field label="Título *" error={errors.titulo}>
+            <input
+              className={cls(errors.titulo)}
+              style={{ fontSize: 'var(--text-sm)' }}
+              value={form.titulo}
+              onChange={(e) => update({ titulo: e.target.value })}
+              placeholder="Ex: Casa com Piscina em Condomínio Fechado"
+            />
+          </Field>
+          <Field label="Código *" error={errors.codigo}>
+            <input
+              className={cls(errors.codigo)}
+              style={{ fontSize: 'var(--text-sm)' }}
+              value={form.codigo}
+              onChange={(e) => update({ codigo: e.target.value })}
+              placeholder="Ex: CS-0042"
+            />
+          </Field>
+          <Field label="Tipo de Imóvel *">
+            <select
+              className={cls()}
+              style={{ fontSize: 'var(--text-sm)' }}
+              value={form.tipo}
+              onChange={(e) => handleTipoChange(e.target.value as ImovelTipo)}
+            >
+              {TIPOS.map((t) => (
+                <option key={t.value} value={t.value} className="bg-[#1f1f1f]">{t.label}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Tipo de Negócio *">
+            <select
+              className={cls()}
+              style={{ fontSize: 'var(--text-sm)' }}
+              value={form.transacao}
+              onChange={(e) => update({ transacao: e.target.value as TransacaoTipo })}
+            >
+              {TRANSACOES.map((t) => (
+                <option key={t.value} value={t.value} className="bg-[#1f1f1f]">{t.label}</option>
+              ))}
+            </select>
+          </Field>
+        </div>
+
+        {/* ── Localização ── */}
+        <SectionTitle>Localização</SectionTitle>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Field label="Bairro *" error={errors.bairro}>
+            <select
+              className={cls(errors.bairro)}
+              style={{ fontSize: 'var(--text-sm)' }}
+              value={form.bairro}
+              onChange={(e) => update({ bairro: e.target.value })}
+            >
+              <option value="" className="bg-[#1f1f1f]">Selecione</option>
+              {BAIRROS.map((b) => (
+                <option key={b} value={b} className="bg-[#1f1f1f]">{b}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Cidade">
+            <input
+              className={cls()}
+              style={{ fontSize: 'var(--text-sm)' }}
+              value={form.cidade}
+              onChange={(e) => update({ cidade: e.target.value })}
+            />
+          </Field>
+          <Field label="UF">
+            <input
+              className={cls()}
+              style={{ fontSize: 'var(--text-sm)' }}
+              value={form.estado}
+              onChange={(e) => update({ estado: e.target.value.toUpperCase() })}
+              maxLength={2}
+            />
+          </Field>
+        </div>
+
+        {/* ── Descrição ── */}
+        <SectionTitle>Descrição</SectionTitle>
+        <Field label="Descrição do imóvel *" error={errors.descricao}>
+          <textarea
+            className={`${cls(errors.descricao)} min-h-[120px] resize-y`}
+            style={{ fontSize: 'var(--text-sm)' }}
+            value={form.descricao}
+            onChange={(e) => update({ descricao: e.target.value })}
+            placeholder="Descreva os pontos relevantes: localização, acabamento, diferenciais…"
+          />
+        </Field>
+
+        {/* ── Detalhes ── */}
+        <SectionTitle>Detalhes do Imóvel</SectionTitle>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {[
+            { label: 'Dormitórios', key: 'dormitorios' as const },
+            { label: 'Suítes', key: 'suites' as const },
+            { label: 'Banheiros', key: 'banheiros' as const },
+            { label: 'Vagas Garagem', key: 'vagas' as const },
+          ].map(({ label, key }) => (
+            <Field key={key} label={label}>
+              <input
+                type="number" min={0}
+                className={cls()}
+                style={{ fontSize: 'var(--text-sm)' }}
+                value={form[key]}
+                onChange={(e) => update({ [key]: Number(e.target.value) } as Partial<FormData>)}
+              />
+            </Field>
+          ))}
+          <Field label="Área Total (m²) *" error={errors.areaTotal}>
+            <input
+              type="number" min={0}
+              className={cls(errors.areaTotal)}
+              style={{ fontSize: 'var(--text-sm)' }}
+              value={form.areaTotal || ''}
+              onChange={(e) => update({ areaTotal: Number(e.target.value) })}
+            />
+          </Field>
+          <Field label="Área Construída (m²)">
+            <input
+              type="number" min={0}
+              className={cls()}
+              style={{ fontSize: 'var(--text-sm)' }}
+              value={form.areaConstruida ?? ''}
+              onChange={(e) => update({ areaConstruida: e.target.value === '' ? undefined : Number(e.target.value) })}
+              placeholder="Opcional"
+            />
+          </Field>
+        </div>
+
+        {/* ── Preços ── */}
+        <SectionTitle>Preços</SectionTitle>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Field label={`${form.transacao === 'venda' ? 'Valor de Venda' : 'Aluguel Mensal'} (R$) *`} error={errors.preco}>
+            <input
+              type="number" min={0}
+              className={cls(errors.preco)}
+              style={{ fontSize: 'var(--text-sm)' }}
+              value={form.preco || ''}
+              onChange={(e) => update({ preco: Number(e.target.value) })}
+              placeholder="0"
+            />
+          </Field>
+          <Field label="Condomínio / mês (R$)">
+            <input
+              type="number" min={0}
+              className={cls()}
+              style={{ fontSize: 'var(--text-sm)' }}
+              value={form.condominio ?? ''}
+              onChange={(e) => update({ condominio: e.target.value === '' ? undefined : Number(e.target.value) })}
+              placeholder="Opcional"
+            />
+          </Field>
+          <Field label="IPTU / ano (R$)">
+            <input
+              type="number" min={0}
+              className={cls()}
+              style={{ fontSize: 'var(--text-sm)' }}
+              value={form.iptu ?? ''}
+              onChange={(e) => update({ iptu: e.target.value === '' ? undefined : Number(e.target.value) })}
+              placeholder="Opcional"
+            />
+          </Field>
+        </div>
+        <label className="flex items-center gap-2 mt-3 cursor-pointer w-fit">
+          <input
+            type="checkbox"
+            checked={form.precoNegociavel ?? false}
+            onChange={(e) => update({ precoNegociavel: e.target.checked })}
+            className="accent-[var(--color-primary)] w-4 h-4"
+          />
+          <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text)' }}>Preço negociável</span>
+        </label>
+
+        {/* ── Fotos ── */}
+        <SectionTitle>Fotos (URLs de imagens)</SectionTitle>
+        {errors.images && (
+          <p className="mb-3 text-red-400" style={{ fontSize: 'var(--text-xs)' }}>{errors.images}</p>
+        )}
+        <div className="space-y-2">
+          {form.images.map((url, i) => (
+            <div key={i} className="flex items-center gap-2">
+              {/* Preview */}
+              <div
+                className="w-14 h-10 shrink-0 flex items-center justify-center rounded overflow-hidden"
+                style={{ background: 'var(--color-surface-offset)' }}
+              >
+                {url.trim() ? (
+                  <img src={url} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  <ImageIcon size={13} style={{ color: 'var(--color-text-faint)' }} />
+                )}
+              </div>
+              <input
+                className={`${cls(i === 0 && errors.images ? 'error' : '')} flex-1`}
+                style={{ fontSize: 'var(--text-sm)' }}
+                value={url}
+                onChange={(e) => setImage(i, e.target.value)}
+                placeholder={`URL da foto ${i + 1} (https://...)`}
+              />
+              {form.images.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => removeImage(i)}
+                  className="p-2 transition-colors hover:text-red-400"
+                  style={{ color: 'var(--color-text-muted)' }}
+                >
+                  <Trash2 size={14} />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={addImage}
+          className="mt-3 flex items-center gap-1.5 font-semibold transition-colors hover:opacity-80"
+          style={{ color: 'var(--color-primary)', fontSize: 'var(--text-sm)' }}
+        >
+          <Plus size={13} /> Adicionar foto
+        </button>
+
+        {/* ── Comodidades ── */}
+        <SectionTitle>Comodidades e Características</SectionTitle>
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 mb-4">
+          {ATRIBUTOS_PADRAO.map((attr) => {
+            const key = `${attr.icon}|${attr.label}`;
+            const checked = form.atributos.some((a) => `${a.icon}|${a.label}` === key);
+            return (
+              <label
+                key={key}
+                className="flex items-center gap-2 p-2.5 cursor-pointer transition-colors"
+                style={{
+                  border: `1px solid ${checked ? 'var(--color-primary)' : 'var(--color-border)'}`,
+                  background: checked ? 'rgba(242,98,10,0.1)' : 'var(--color-surface)',
+                  color: checked ? 'white' : 'var(--color-text-muted)',
+                  fontSize: 'var(--text-xs)',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={() => toggleAtributo(attr)}
+                  className="sr-only"
+                />
+                <span
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{ background: checked ? 'var(--color-primary)' : 'var(--color-text-faint)' }}
+                />
+                {attr.label}
+              </label>
+            );
+          })}
+        </div>
+
+        {/* Custom atributo */}
+        <div className="flex items-center gap-2">
+          <input
+            className={`${cls()} flex-1`}
+            style={{ fontSize: 'var(--text-sm)' }}
+            value={customAtributo}
+            onChange={(e) => setCustomAtributo(e.target.value)}
+            placeholder="Comodidade personalizada (ex: Sauna, Elevador, Varanda Gourmet…)"
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustomAtributo(); } }}
+          />
+          <button
+            type="button"
+            onClick={addCustomAtributo}
+            disabled={!customAtributo.trim()}
+            className="px-4 py-2.5 transition-colors disabled:opacity-40 hover:border-[var(--color-primary)]"
+            style={{
+              background: 'var(--color-surface)',
+              border: '1px solid var(--color-border)',
+              color: 'var(--color-text)',
+            }}
+          >
+            <Plus size={14} />
+          </button>
+        </div>
+
+        {/* Lista de atributos selecionados */}
+        {form.atributos.length > 0 && (
+          <div className="flex flex-wrap gap-2 mt-3">
+            {form.atributos.map((a, i) => (
+              <span
+                key={i}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full"
+                style={{
+                  background: 'var(--color-surface-offset)',
+                  border: '1px solid var(--color-border)',
+                  fontSize: 'var(--text-xs)',
+                  color: 'var(--color-text)',
+                }}
+              >
+                {a.label}
+                <button
+                  type="button"
+                  onClick={() => removeAtributo(i)}
+                  className="transition-colors hover:text-red-400 ml-0.5"
+                  style={{ color: 'var(--color-text-muted)' }}
+                >
+                  <Trash2 size={11} />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* ── Configurações ── */}
+        <SectionTitle>Configurações de Exibição</SectionTitle>
+        <div className="flex items-center gap-8 flex-wrap">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={form.destaque ?? false}
+              onChange={(e) => update({ destaque: e.target.checked })}
+              className="accent-[var(--color-primary)] w-4 h-4"
+            />
+            <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text)' }}>
+              ⭐ Marcar como Destaque
+            </span>
+          </label>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={form.disponivel}
+              onChange={(e) => update({ disponivel: e.target.checked })}
+              className="accent-[var(--color-primary)] w-4 h-4"
+            />
+            <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text)' }}>
+              Imóvel disponível e visível no site
+            </span>
+          </label>
+        </div>
+
+        {/* ── Botões finais ── */}
+        <div className="flex justify-end gap-3 mt-10">
+          <button
+            onClick={onCancel}
+            className="px-6 py-3 font-bold uppercase tracking-widest transition-colors hover:text-white"
+            style={{
+              border: '1px solid var(--color-border)',
+              color: 'var(--color-text-muted)',
+              fontSize: 'var(--text-xs)',
+            }}
+          >
+            Cancelar
+          </button>
+          <button
+            onClick={handleSave}
+            disabled={saving}
+            className="px-8 py-3 font-bold uppercase tracking-widest text-white transition-colors disabled:opacity-50"
+            style={{ background: 'var(--color-primary)', fontSize: 'var(--text-xs)' }}
+          >
+            {saving ? 'Salvando…' : isEditing ? 'Salvar Alterações' : 'Publicar Imóvel'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import ImovelCard from "./ImovelCard";
-import { fetchImoveis } from "@/lib/mock-rooms";
+import { fetchImoveis } from "@/lib/imoveis-client";
 import type { ImovelSearchParams, Imovel } from "@/types";
 
 interface ImoveisSectionProps {

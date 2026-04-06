@@ -1,42 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { readStore, writeStore, checkAuth } from '@/lib/api-store';
-import { MOCK_IMOVEIS } from '@/lib/mock-rooms';
+import { query, initDb } from '@/lib/db';
+import { checkAuth } from '@/lib/api-store';
 import type { Imovel } from '@/types';
-
-// GET /api/imoveis — retorna mock + imoveis do JSON (os do JSON sobrescrevem o mock)
-export async function GET() {
-  const store = readStore();
-  const customMap = Object.fromEntries(store.imoveis.map((c) => [c.id, c]));
-  const mockIds = new Set(MOCK_IMOVEIS.map((m) => m.id));
-
-  const merged: Imovel[] = [
-    // mock base, substituído se houver versão editada no JSON
-    ...MOCK_IMOVEIS.map((m) => customMap[m.id] ?? m),
-    // imóveis novos criados pelo admin (não existem no mock)
-    ...store.imoveis.filter((c) => !mockIds.has(c.id)),
-  ];
-
-  return NextResponse.json(merged);
-}
-
-// POST /api/imoveis — criar ou atualizar (requer autenticação)
-export async function POST(req: NextRequest) {
-  if (!checkAuth(req.headers.get('authorization'))) {
-    return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-  }
-
-  const imovel: Imovel = await req.json();
-  const store = readStore();
-  const idx = store.imoveis.findIndex((c) => c.id === imovel.id);
-  if (idx >= 0) {
-    store.imoveis[idx] = imovel;
-  } else {
-    store.imoveis.push(imovel);
-  }
-  writeStore(store);
-  return NextResponse.json({ ok: true });
-}
-
+import type { RowDataPacket } from 'mysql2';
 
 interface ImovelRow extends RowDataPacket {
   id: string;
@@ -146,3 +112,4 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Erro ao salvar imóvel' }, { status: 500 });
   }
 }
+

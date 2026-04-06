@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { readStore, writeStore, checkAuth } from '@/lib/api-store';
+import { query, initDb } from '@/lib/db';
+import { checkAuth } from '@/lib/api-store';
 
-// DELETE /api/imoveis/[id] — remove do JSON (requer autenticação)
+// DELETE /api/imoveis/[id]
 export async function DELETE(
   req: NextRequest,
   { params }: { params: { id: string } }
@@ -9,8 +10,13 @@ export async function DELETE(
   if (!checkAuth(req.headers.get('authorization'))) {
     return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
   }
-  const store = readStore();
-  store.imoveis = store.imoveis.filter((c) => c.id !== params.id);
-  writeStore(store);
-  return NextResponse.json({ ok: true });
+  try {
+    await initDb();
+    await query('DELETE FROM imoveis WHERE id = ?', [params.id]);
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    console.error('[DELETE /api/imoveis]', err);
+    return NextResponse.json({ error: 'Erro ao excluir imóvel' }, { status: 500 });
+  }
 }
+

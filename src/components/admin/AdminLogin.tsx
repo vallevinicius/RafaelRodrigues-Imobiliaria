@@ -14,18 +14,17 @@ export default function AdminLogin({ onLogin }: Props) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError('');
-    setTimeout(() => {
-      if (login(password)) {
-        onLogin(password);
-      } else {
-        setError('Senha incorreta. Tente novamente.');
-        setLoading(false);
-      }
-    }, 500);
+    const ok = await login(password);
+    if (ok) {
+      onLogin(password);
+    } else {
+      setError('Senha incorreta. Tente novamente.');
+      setLoading(false);
+    }
   }
 
   return (

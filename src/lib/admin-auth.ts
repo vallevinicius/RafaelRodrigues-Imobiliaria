@@ -1,16 +1,18 @@
-// ── Credenciais de acesso ao painel admin ──────────────────
-// Para alterar a senha, mude a constante abaixo e reinicie.
-const ADMIN_PASSWORD = 'oceanica1662';
-
-// A autenticação é mantida apenas em memória (state React).
+// A autenticação é validada no servidor via /api/admin/login.
+// A senha nunca trafega no bundle client-side.
 // A cada visita/reload da página, a senha será solicitada novamente.
 
-export function isAuthenticated(): boolean {
-  return false; // sempre falso ao carregar — auth só via state
-}
-
-export function login(password: string): boolean {
-  return password === ADMIN_PASSWORD;
+export async function login(password: string): Promise<boolean> {
+  try {
+    const res = await fetch('/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 export function logout(): void {

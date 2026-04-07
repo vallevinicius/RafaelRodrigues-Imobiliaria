@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkAuth } from '@/lib/api-store';
-import { query, initDb } from '@/lib/db';
-import type { ResultSetHeader } from 'mysql2';
+import { writeFile, mkdir } from 'fs/promises';
+import { randomBytes } from 'crypto';
+import path from 'path';
+
+const UPLOADS_ROOT = path.join(process.cwd(), 'uploads');
 
 export async function POST(req: NextRequest) {
   if (!checkAuth(req.headers.get('authorization'))) {
@@ -23,14 +26,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Imagem deve ter no máximo 10MB' }, { status: 400 });
   }
 
-  await initDb();
+  // Sanitiza extensão
+  const rawExt = (file.name.split('.').pop() ?? 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const ext = rawExt || 'jpg';
+  const safeName = `${Date.now()}-${randomBytes(6).toString('hex')}.${ext}`;
+
+  const tempDir = path.join(UPLOADS_ROOT, 'temp');
+  await mkdir(tempDir, { recursive: true });
 
   const buffer = Buffer.from(await file.arrayBuffer());
-  const result = await query<ResultSetHeader>(
-    'INSERT INTO imovel_imagens (dados, mime_type, nome) VALUES (?, ?, ?)',
-    [buffer, file.type, file.name]
-  );
+  await writeFile(path.join(tempDir, safeName), buffer);
 
-  return NextResponse.json({ url: `/api/imagens/${result.insertId}` });
+  return NextResponse.json({ url: `/api/imagens/temp/${safeName}` });
 }
 

@@ -42,20 +42,8 @@ export async function query<T = mysql.RowDataPacket[]>(
   return rows as T;
 }
 
-// Inicializa as tabelas se não existirem (chamado nas API routes)
+// Inicializa a tabela se não existir (chamado nas API routes)
 export async function initDb(): Promise<void> {
-  await pool.execute(`
-    CREATE TABLE IF NOT EXISTS imovel_imagens (
-      id         INT          NOT NULL AUTO_INCREMENT PRIMARY KEY,
-      imovel_id  INT          DEFAULT NULL,
-      dados      LONGBLOB     NOT NULL,
-      mime_type  VARCHAR(100) NOT NULL DEFAULT 'image/jpeg',
-      nome       VARCHAR(255) NOT NULL DEFAULT '',
-      criado_em  TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
-      INDEX idx_imovel_id (imovel_id)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-  `);
-
   await pool.execute(`
     CREATE TABLE IF NOT EXISTS imoveis (
       id            INT           NOT NULL AUTO_INCREMENT PRIMARY KEY,

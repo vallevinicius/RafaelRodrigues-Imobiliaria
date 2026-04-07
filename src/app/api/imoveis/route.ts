@@ -3,6 +3,30 @@ import { query, initDb } from '@/lib/db';
 import { checkAuth } from '@/lib/api-store';
 import type { Imovel } from '@/types';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2';
+import { rename, mkdir } from 'fs/promises';
+import path from 'path';
+
+const UPLOADS_ROOT = path.join(process.cwd(), 'uploads');
+
+// Move imagens temporárias para a pasta definitiva do imóvel
+async function moveImagesToImovel(images: string[], imovelId: number): Promise<string[]> {
+  const destDir = path.join(UPLOADS_ROOT, `imovel-${imovelId}`);
+  await mkdir(destDir, { recursive: true });
+
+  return Promise.all(images.map(async (url) => {
+    const m = url.match(/^\/api\/imagens\/temp\/([a-zA-Z0-9._-]+)$/);
+    if (!m) return url; // já está no lugar certo
+    const filename = m[1];
+    const src  = path.join(UPLOADS_ROOT, 'temp', filename);
+    const dest = path.join(destDir, filename);
+    try {
+      await rename(src, dest);
+      return `/api/imagens/imovel-${imovelId}/${filename}`;
+    } catch {
+      return url;
+    }
+  }));
+}
 
 interface ImovelRow extends RowDataPacket {
   id: number;
@@ -72,27 +96,6 @@ export async function GET() {
   }
 }
 
-// Extrai IDs de imagens armazenadas no banco (/api/imagens/123)
-function extractImageIds(images: string[]): number[] {
-  return images
-    .map(url => {
-      const m = url.match(/\/api\/imagens\/(\d+)/);
-      return m ? Number(m[1]) : null;
-    })
-    .filter((id): id is number => id !== null);
-}
-
-// Vincula imagens ao imovel_id após salvar
-async function linkImages(imovelId: number, images: string[]) {
-  const ids = extractImageIds(images);
-  if (ids.length === 0) return;
-  const placeholders = ids.map(() => '?').join(', ');
-  await query(
-    `UPDATE imovel_imagens SET imovel_id = ? WHERE id IN (${placeholders})`,
-    [imovelId, ...ids]
-  );
-}
-
 // POST /api/imoveis — criar (INSERT) ou atualizar (UPDATE)
 export async function POST(req: NextRequest) {
   if (!checkAuth(req.headers.get('authorization'))) {
@@ -125,7 +128,11 @@ export async function POST(req: NextRequest) {
          WHERE id=?`,
         [...values, im.id]
       );
-      await linkImages(im.id, im.images);
+      // Move imagens temp para pasta do imóvel e atualiza URLs
+      const updatedImgs = await moveImagesToImovel(im.images, im.id);
+      if (updatedImgs.some((u, i) => u !== im.images[i])) {
+        await query('UPDATE imoveis SET images = ? WHERE id = ?', [JSON.stringify(updatedImgs), im.id]);
+      }
       return NextResponse.json({ ok: true, id: im.id });
     } else {
       // Cria novo registro — id gerado pelo banco
@@ -138,7 +145,11 @@ export async function POST(req: NextRequest) {
          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         values
       );
-      await linkImages(result.insertId, im.images);
+      // Move imagens temp para pasta do novo imóvel e atualiza URLs
+      const updatedImgs = await moveImagesToImovel(im.images, result.insertId);
+      if (updatedImgs.some((u, i) => u !== im.images[i])) {
+        await query('UPDATE imoveis SET images = ? WHERE id = ?', [JSON.stringify(updatedImgs), result.insertId]);
+      }
       return NextResponse.json({ ok: true, id: result.insertId });
     }
   } catch (err) {

@@ -39,5 +39,8 @@ next-env.d.ts
 # Vercel
 .vercel
 
+# Uploads (gerado em runtime, não vai para o git)
+uploads/
+
 # Turbopack
 .turbo

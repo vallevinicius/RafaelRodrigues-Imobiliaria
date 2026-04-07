@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { BedDouble, Bath, Car, Maximize, ArrowRight, MapPin, Tag, type LucideIcon, Wifi, Shield, Dumbbell, Trees, Waves, Flame, Zap, Droplets } from 'lucide-react';
 import type { Imovel } from '@/types';
-import { formatBRL } from '@/lib/booking';
+import { formatBRL, valorPorExtenso } from '@/lib/booking';
 
 const ICON_MAP: Record<string, LucideIcon> = {
   wifi: Wifi,
@@ -186,6 +186,12 @@ export default function ImovelCard({ imovel, onContato }: ImovelCardProps) {
                 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-xl)', fontWeight: 700, lineHeight: 1 }}
               >
                 {formatBRL(imovel.preco)}
+              </div>
+              <div
+                className="text-[var(--color-text-faint)]"
+                style={{ fontSize: '0.7rem', fontStyle: 'italic', lineHeight: 1.4, marginTop: '0.2rem' }}
+              >
+                {valorPorExtenso(imovel.preco)}
               </div>
               {!isVenda && imovel.condominio && (
                 <div className="text-[var(--color-text-faint)] mt-0.5" style={{ fontSize: 'var(--text-xs)' }}>

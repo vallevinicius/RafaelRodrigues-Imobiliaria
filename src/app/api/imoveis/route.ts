@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { query, initDb } from '@/lib/db';
 import { checkAuth } from '@/lib/api-store';
 import type { Imovel } from '@/types';
-import type { RowDataPacket } from 'mysql2';
+import type { RowDataPacket, ResultSetHeader } from 'mysql2';
 
 interface ImovelRow extends RowDataPacket {
-  id: string;
+  id: number;
   codigo: string;
   titulo: string;
   descricao: string;
@@ -28,11 +28,12 @@ interface ImovelRow extends RowDataPacket {
   atributos: string;
   destaque: number;
   disponivel: number;
+  vendido: number;
 }
 
 function rowToImovel(row: ImovelRow): Imovel {
   return {
-    id: row.id,
+    id: Number(row.id),
     codigo: row.codigo,
     titulo: row.titulo,
     descricao: row.descricao,
@@ -55,6 +56,7 @@ function rowToImovel(row: ImovelRow): Imovel {
     atributos: typeof row.atributos === 'string' ? JSON.parse(row.atributos) : row.atributos,
     destaque: Boolean(row.destaque),
     disponivel: Boolean(row.disponivel),
+    vendido: Boolean(row.vendido),
   };
 }
 
@@ -70,7 +72,28 @@ export async function GET() {
   }
 }
 
-// POST /api/imoveis — criar ou atualizar (upsert)
+// Extrai IDs de imagens armazenadas no banco (/api/imagens/123)
+function extractImageIds(images: string[]): number[] {
+  return images
+    .map(url => {
+      const m = url.match(/\/api\/imagens\/(\d+)/);
+      return m ? Number(m[1]) : null;
+    })
+    .filter((id): id is number => id !== null);
+}
+
+// Vincula imagens ao imovel_id após salvar
+async function linkImages(imovelId: number, images: string[]) {
+  const ids = extractImageIds(images);
+  if (ids.length === 0) return;
+  const placeholders = ids.map(() => '?').join(', ');
+  await query(
+    `UPDATE imovel_imagens SET imovel_id = ? WHERE id IN (${placeholders})`,
+    [imovelId, ...ids]
+  );
+}
+
+// POST /api/imoveis — criar (INSERT) ou atualizar (UPDATE)
 export async function POST(req: NextRequest) {
   if (!checkAuth(req.headers.get('authorization'))) {
     return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
@@ -78,35 +101,46 @@ export async function POST(req: NextRequest) {
   try {
     await initDb();
     const im: Imovel = await req.json();
-    await query(
-      `INSERT INTO imoveis
-        (id, codigo, titulo, descricao, tipo, transacao, preco, preco_negociavel,
-         condominio, iptu, dormitorios, suites, banheiros, vagas,
-         area_total, area_construida, bairro, cidade, estado,
-         images, atributos, destaque, disponivel)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-       ON DUPLICATE KEY UPDATE
-         codigo=VALUES(codigo), titulo=VALUES(titulo), descricao=VALUES(descricao),
-         tipo=VALUES(tipo), transacao=VALUES(transacao), preco=VALUES(preco),
-         preco_negociavel=VALUES(preco_negociavel), condominio=VALUES(condominio),
-         iptu=VALUES(iptu), dormitorios=VALUES(dormitorios), suites=VALUES(suites),
-         banheiros=VALUES(banheiros), vagas=VALUES(vagas),
-         area_total=VALUES(area_total), area_construida=VALUES(area_construida),
-         bairro=VALUES(bairro), cidade=VALUES(cidade), estado=VALUES(estado),
-         images=VALUES(images), atributos=VALUES(atributos),
-         destaque=VALUES(destaque), disponivel=VALUES(disponivel)`,
-      [
-        im.id, im.codigo, im.titulo, im.descricao,
-        im.tipo, im.transacao, im.preco, im.precoNegociavel ? 1 : 0,
-        im.condominio ?? null, im.iptu ?? null,
-        im.dormitorios, im.suites, im.banheiros, im.vagas,
-        im.areaTotal, im.areaConstruida ?? null,
-        im.bairro, im.cidade, im.estado,
-        JSON.stringify(im.images), JSON.stringify(im.atributos),
-        im.destaque ? 1 : 0, im.disponivel ? 1 : 0,
-      ]
-    );
-    return NextResponse.json({ ok: true });
+
+    const values = [
+      im.codigo, im.titulo, im.descricao,
+      im.tipo, im.transacao, im.preco, im.precoNegociavel ? 1 : 0,
+      im.condominio ?? null, im.iptu ?? null,
+      im.dormitorios, im.suites, im.banheiros, im.vagas,
+      im.areaTotal, im.areaConstruida ?? null,
+      im.bairro, im.cidade, im.estado,
+      JSON.stringify(im.images), JSON.stringify(im.atributos),
+      im.destaque ? 1 : 0, im.disponivel ? 1 : 0, im.vendido ? 1 : 0,
+    ];
+
+    if (im.id) {
+      // Atualiza registro existente
+      await query(
+        `UPDATE imoveis SET
+           codigo=?, titulo=?, descricao=?, tipo=?, transacao=?, preco=?,
+           preco_negociavel=?, condominio=?, iptu=?, dormitorios=?, suites=?,
+           banheiros=?, vagas=?, area_total=?, area_construida=?,
+           bairro=?, cidade=?, estado=?, images=?, atributos=?,
+           destaque=?, disponivel=?, vendido=?
+         WHERE id=?`,
+        [...values, im.id]
+      );
+      await linkImages(im.id, im.images);
+      return NextResponse.json({ ok: true, id: im.id });
+    } else {
+      // Cria novo registro — id gerado pelo banco
+      const result = await query<ResultSetHeader>(
+        `INSERT INTO imoveis
+           (codigo, titulo, descricao, tipo, transacao, preco, preco_negociavel,
+            condominio, iptu, dormitorios, suites, banheiros, vagas,
+            area_total, area_construida, bairro, cidade, estado,
+            images, atributos, destaque, disponivel, vendido)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        values
+      );
+      await linkImages(result.insertId, im.images);
+      return NextResponse.json({ ok: true, id: result.insertId });
+    }
   } catch (err) {
     console.error('[POST /api/imoveis]', err);
     return NextResponse.json({ error: 'Erro ao salvar imóvel' }, { status: 500 });

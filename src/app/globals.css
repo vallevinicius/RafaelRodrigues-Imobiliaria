@@ -85,6 +85,8 @@ html {
   text-rendering: optimizeLegibility;
   scroll-behavior: smooth;
   scroll-padding-top: 5rem;
+  background-color: #161616;
+  color-scheme: dark;
 }
 
 body {

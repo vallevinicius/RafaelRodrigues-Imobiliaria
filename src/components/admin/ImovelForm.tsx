@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ArrowLeft, Plus, Trash2, ImageIcon } from 'lucide-react';
 import type { Imovel, ImovelAtributo, ImovelTipo, TransacaoTipo } from '@/types';
 import { upsertImovelApi } from '@/lib/imoveis-store';
+import { valorPorExtenso } from '@/lib/booking';
 
 // ── Constantes ───────────────────────────────────────────
 
@@ -18,6 +19,8 @@ const TIPOS: { value: ImovelTipo; label: string }[] = [
 const TRANSACOES: { value: TransacaoTipo; label: string }[] = [
   { value: 'venda', label: 'Venda' },
   { value: 'locacao', label: 'Locação' },
+  { value: 'temporada', label: 'Temporada' },
+  { value: 'venda_locacao', label: 'Venda e Locação' },
 ];
 
 const ATRIBUTOS_PADRAO: ImovelAtributo[] = [
@@ -117,13 +120,12 @@ function Field({
 
 // ── Tipo do formulário ────────────────────────────────────
 
-type FormData = Omit<Imovel, 'id'> & { id: string };
+type FormData = Imovel;
 
 function emptyForm(): FormData {
-  const id = `imovel-${Date.now()}`;
   return {
-    id,
     codigo: `CS-${String(Date.now()).slice(-4)}`,
+    id: undefined,
     titulo: '',
     descricao: '',
     tipo: 'casa',
@@ -145,6 +147,7 @@ function emptyForm(): FormData {
     atributos: [],
     destaque: false,
     disponivel: true,
+    vendido: false,
   };
 }
 
@@ -164,8 +167,50 @@ export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [customAtributo, setCustomAtributo] = useState('');
   const [saving, setSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const isEditing = Boolean(imovel);
+
+  // ── Máscara BRL ──────────────────────────────────────────
+
+  function fmtBRL(num: number | undefined): string {
+    if (!num) return '';
+    return num.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  type PriceKey = 'preco' | 'condominio' | 'iptu';
+
+  const [priceDisplays, setPriceDisplays] = useState<Record<PriceKey, string>>(() => ({
+    preco:      fmtBRL(imovel?.preco),
+    condominio: fmtBRL(imovel?.condominio),
+    iptu:       fmtBRL(imovel?.iptu),
+  }));
+
+  function handlePriceChange(key: PriceKey, raw: string) {
+    // Remove tudo que não é dígito
+    const onlyDigits = raw.replace(/\D/g, '');
+    if (onlyDigits === '') {
+      setPriceDisplays((prev) => ({ ...prev, [key]: '' }));
+      update({ [key]: key === 'preco' ? 0 : undefined } as Partial<FormData>);
+      return;
+    }
+    // Converte centavos: últimos 2 dígitos são decimais
+    const cents = parseInt(onlyDigits, 10);
+    const num = cents / 100;
+    const formatted = num.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    setPriceDisplays((prev) => ({ ...prev, [key]: formatted }));
+    update({ [key]: num > 0 ? num : (key === 'preco' ? 0 : undefined) } as Partial<FormData>);
+  }
+
+  function handlePriceBlur(key: PriceKey) {
+    const num = form[key] as number | undefined;
+    setPriceDisplays((prev) => ({ ...prev, [key]: fmtBRL(num) }));
+  }
+
+  function handlePriceFocus(key: PriceKey) {
+    const num = form[key] as number | undefined;
+    setPriceDisplays((prev) => ({ ...prev, [key]: num ? String(num) : '' }));
+  }
 
   // ── Helpers de atualização ────────────────────────────
 
@@ -189,6 +234,25 @@ export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) 
 
   function removeImage(idx: number) {
     update({ images: form.images.filter((_, i) => i !== idx) });
+  }
+
+  const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
+
+  async function handleFileUpload(idx: number, file: File) {
+    setUploadingIdx(idx);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${apiKey}` },
+        body: fd,
+      });
+      const data = await res.json();
+      if (res.ok) setImage(idx, data.url);
+    } finally {
+      setUploadingIdx(null);
+    }
   }
 
   function toggleAtributo(attr: ImovelAtributo) {
@@ -251,8 +315,9 @@ export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) 
     try {
       await upsertImovelApi(clean, apiKey);
       onSave();
-    } catch {
+    } catch (err) {
       setSaving(false);
+      setErrorMsg(err instanceof Error ? err.message : 'Erro desconhecido ao salvar');
     }
   }
 
@@ -263,6 +328,46 @@ export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) 
       className="min-h-screen"
       style={{ background: '#0e0e0e', color: 'var(--color-text)', fontFamily: 'var(--font-body)' }}
     >
+      {/* Toast de erro */}
+      {errorMsg && (
+        <div
+          style={{
+            position: 'fixed',
+            bottom: '2rem',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 9999,
+            background: '#c62828',
+            color: '#fff',
+            padding: '1rem 1.5rem',
+            borderRadius: '0.5rem',
+            boxShadow: '0 8px 32px rgba(0,0,0,0.6)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '1rem',
+            maxWidth: '90vw',
+            fontSize: 'var(--text-sm)',
+            fontWeight: 500,
+          }}
+        >
+          <span>⚠️ {errorMsg}</span>
+          <button
+            onClick={() => setErrorMsg(null)}
+            style={{
+              background: 'rgba(255,255,255,0.2)',
+              border: 'none',
+              color: '#fff',
+              borderRadius: '0.25rem',
+              padding: '0.25rem 0.6rem',
+              cursor: 'pointer',
+              fontWeight: 700,
+              fontSize: '1rem',
+            }}
+          >
+            ✕
+          </button>
+        </div>
+      )}
       {/* Header fixo */}
       <header
         className="sticky top-0 z-20 flex items-center justify-between px-6 py-4"
@@ -413,8 +518,9 @@ export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) 
                 type="number" min={0}
                 className={cls()}
                 style={{ fontSize: 'var(--text-sm)' }}
-                value={form[key]}
-                onChange={(e) => update({ [key]: Number(e.target.value) } as Partial<FormData>)}
+                value={form[key] || ''}
+                placeholder="0"
+                onChange={(e) => update({ [key]: e.target.value === '' ? 0 : Number(e.target.value) } as Partial<FormData>)}
               />
             </Field>
           ))}
@@ -442,34 +548,48 @@ export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) 
         {/* ── Preços ── */}
         <SectionTitle>Preços</SectionTitle>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Field label={`${form.transacao === 'venda' ? 'Valor de Venda' : 'Aluguel Mensal'} (R$) *`} error={errors.preco}>
+          <Field label={`${form.transacao === 'venda' ? 'Valor de Venda' : form.transacao === 'temporada' ? 'Diária / Semana (R$)' : form.transacao === 'venda_locacao' ? 'Valor de Venda / Locação' : 'Aluguel Mensal'} (R$) *`} error={errors.preco}>
             <input
-              type="number" min={0}
+              type="text"
+              inputMode="decimal"
               className={cls(errors.preco)}
               style={{ fontSize: 'var(--text-sm)' }}
-              value={form.preco || ''}
-              onChange={(e) => update({ preco: Number(e.target.value) })}
-              placeholder="0"
+              value={priceDisplays.preco}
+              placeholder="R$ 0,00"
+              onChange={(e) => handlePriceChange('preco', e.target.value)}
+              onFocus={() => handlePriceFocus('preco')}
+              onBlur={() => handlePriceBlur('preco')}
             />
+            {form.preco > 0 && (
+              <p style={{ fontSize: '0.72rem', fontStyle: 'italic', color: 'var(--color-text-muted)', marginTop: '0.35rem', lineHeight: 1.4 }}>
+                {valorPorExtenso(form.preco)}
+              </p>
+            )}
           </Field>
           <Field label="Condomínio / mês (R$)">
             <input
-              type="number" min={0}
+              type="text"
+              inputMode="decimal"
               className={cls()}
               style={{ fontSize: 'var(--text-sm)' }}
-              value={form.condominio ?? ''}
-              onChange={(e) => update({ condominio: e.target.value === '' ? undefined : Number(e.target.value) })}
+              value={priceDisplays.condominio}
               placeholder="Opcional"
+              onChange={(e) => handlePriceChange('condominio', e.target.value)}
+              onFocus={() => handlePriceFocus('condominio')}
+              onBlur={() => handlePriceBlur('condominio')}
             />
           </Field>
           <Field label="IPTU / ano (R$)">
             <input
-              type="number" min={0}
+              type="text"
+              inputMode="decimal"
               className={cls()}
               style={{ fontSize: 'var(--text-sm)' }}
-              value={form.iptu ?? ''}
-              onChange={(e) => update({ iptu: e.target.value === '' ? undefined : Number(e.target.value) })}
+              value={priceDisplays.iptu}
               placeholder="Opcional"
+              onChange={(e) => handlePriceChange('iptu', e.target.value)}
+              onFocus={() => handlePriceFocus('iptu')}
+              onBlur={() => handlePriceBlur('iptu')}
             />
           </Field>
         </div>
@@ -484,7 +604,7 @@ export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) 
         </label>
 
         {/* ── Fotos ── */}
-        <SectionTitle>Fotos (URLs de imagens)</SectionTitle>
+        <SectionTitle>Fotos</SectionTitle>
         {errors.images && (
           <p className="mb-3 text-red-400" style={{ fontSize: 'var(--text-xs)' }}>{errors.images}</p>
         )}
@@ -502,6 +622,7 @@ export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) 
                   <ImageIcon size={13} style={{ color: 'var(--color-text-faint)' }} />
                 )}
               </div>
+              {/* Input URL */}
               <input
                 className={`${cls(i === 0 && errors.images ? 'error' : '')} flex-1`}
                 style={{ fontSize: 'var(--text-sm)' }}
@@ -509,6 +630,28 @@ export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) 
                 onChange={(e) => setImage(i, e.target.value)}
                 placeholder={`URL da foto ${i + 1} (https://...)`}
               />
+              {/* Botão upload arquivo */}
+              <label
+                className="shrink-0 flex items-center justify-center w-9 h-9 cursor-pointer transition-colors hover:opacity-80"
+                style={{ background: 'var(--color-surface-2)', border: '1px solid var(--color-border)', color: 'var(--color-text-muted)' }}
+                title="Enviar do dispositivo"
+              >
+                {uploadingIdx === i ? (
+                  <span style={{ fontSize: 10 }}>…</span>
+                ) : (
+                  <Plus size={14} />
+                )}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handleFileUpload(i, file);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
               {form.images.length > 1 && (
                 <button
                   type="button"
@@ -631,17 +774,32 @@ export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) 
               ⭐ Marcar como Destaque
             </span>
           </label>
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={form.disponivel}
-              onChange={(e) => update({ disponivel: e.target.checked })}
-              className="accent-[var(--color-primary)] w-4 h-4"
-            />
-            <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text)' }}>
-              Imóvel disponível e visível no site
-            </span>
-          </label>
+
+          {/* Status do imóvel */}
+          <div>
+            <label
+              className="block mb-1.5 font-bold uppercase tracking-widest"
+              style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}
+            >
+              Status do Imóvel
+            </label>
+            <select
+              className={cls()}
+              style={{ fontSize: 'var(--text-sm)' }}
+              value={form.vendido ? 'vendido' : form.disponivel ? 'disponivel' : 'inativo'}
+              onChange={(e) => {
+                const v = e.target.value;
+                update({
+                  disponivel: v === 'disponivel',
+                  vendido:    v === 'vendido',
+                });
+              }}
+            >
+              <option value="disponivel">✅ Disponível — visível no site</option>
+              <option value="vendido">🏷️ Vendido / Locado</option>
+              <option value="inativo">🚫 Inativo — oculto no site</option>
+            </select>
+          </div>
         </div>
 
         {/* ── Botões finais ── */}

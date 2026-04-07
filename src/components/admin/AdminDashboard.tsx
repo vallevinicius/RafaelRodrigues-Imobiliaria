@@ -53,7 +53,7 @@ export default function AdminDashboard({ apiKey, onLogout }: Props) {
   }
 
   function confirmDeleteAction() {
-    if (!confirmDelete) return;
+    if (!confirmDelete?.id) return;
     removeImovelApi(confirmDelete.id, apiKey)
       .then(() => { setConfirmDelete(null); loadImoveis(); })
       .catch(() => setLoadError('Falha ao excluir. Verifique a conexão.'));
@@ -302,7 +302,11 @@ export default function AdminDashboard({ apiKey, onLogout }: Props) {
                     {/* Status */}
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1.5">
-                        {im.disponivel ? (
+                        {im.vendido ? (
+                          <span className="flex items-center gap-1 text-blue-400">
+                            🏷️ Vendido
+                          </span>
+                        ) : im.disponivel ? (
                           <span className="flex items-center gap-1 text-emerald-400">
                             <Eye size={11} /> Ativo
                           </span>

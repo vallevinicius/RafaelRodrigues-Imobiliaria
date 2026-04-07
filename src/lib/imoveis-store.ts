@@ -22,11 +22,18 @@ export async function upsertImovelApi(
     },
     body: JSON.stringify(imovel),
   });
-  if (!res.ok) throw new Error('Falha ao salvar imóvel');
+  if (!res.ok) {
+    let msg = 'Falha ao salvar imóvel';
+    try {
+      const data = await res.json();
+      if (data?.error) msg = data.error;
+    } catch { /* ignora */ }
+    throw new Error(msg);
+  }
 }
 
 export async function removeImovelApi(
-  id: string,
+  id: number,
   apiKey: string
 ): Promise<void> {
   const res = await fetch(`/api/imoveis/${id}`, {

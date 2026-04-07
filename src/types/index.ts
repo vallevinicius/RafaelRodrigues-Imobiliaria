@@ -2,7 +2,7 @@
 // TIPOS CENTRAIS — Imobiliária / Plataforma de Imóveis
 // ============================================================
 
-export type TransacaoTipo = 'venda' | 'locacao';
+export type TransacaoTipo = 'venda' | 'locacao' | 'temporada' | 'venda_locacao';
 
 export type ImovelTipo =
   | 'apartamento'
@@ -18,7 +18,7 @@ export interface ImovelAtributo {
 }
 
 export interface Imovel {
-  id: string;
+  id?: number;
   codigo: string;               // código do anúncio, ex: "AP-0042"
   titulo: string;
   descricao: string;
@@ -41,6 +41,7 @@ export interface Imovel {
   atributos: ImovelAtributo[];
   destaque?: boolean;
   disponivel: boolean;
+  vendido?: boolean;
 }
 
 // --- FILTROS DE BUSCA ---

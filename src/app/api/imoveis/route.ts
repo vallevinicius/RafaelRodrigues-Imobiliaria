@@ -9,23 +9,28 @@ import path from 'path';
 const UPLOADS_ROOT = path.join(process.cwd(), 'uploads');
 
 // Move imagens temporárias para a pasta definitiva do imóvel
+// Nunca lança exceção — falha silenciosa mantém a URL original
 async function moveImagesToImovel(images: string[], imovelId: number): Promise<string[]> {
-  const destDir = path.join(UPLOADS_ROOT, `imovel-${imovelId}`);
-  await mkdir(destDir, { recursive: true });
+  try {
+    const destDir = path.join(UPLOADS_ROOT, `imovel-${imovelId}`);
+    await mkdir(destDir, { recursive: true });
 
-  return Promise.all(images.map(async (url) => {
-    const m = url.match(/^\/api\/imagens\/temp\/([a-zA-Z0-9._-]+)$/);
-    if (!m) return url; // já está no lugar certo
-    const filename = m[1];
-    const src  = path.join(UPLOADS_ROOT, 'temp', filename);
-    const dest = path.join(destDir, filename);
-    try {
-      await rename(src, dest);
-      return `/api/imagens/imovel-${imovelId}/${filename}`;
-    } catch {
-      return url;
-    }
-  }));
+    return await Promise.all(images.map(async (url) => {
+      const m = url.match(/^\/api\/imagens\/temp\/([a-zA-Z0-9._-]+)$/);
+      if (!m) return url; // já está no lugar certo
+      const filename = m[1];
+      const src  = path.join(UPLOADS_ROOT, 'temp', filename);
+      const dest = path.join(destDir, filename);
+      try {
+        await rename(src, dest);
+        return `/api/imagens/imovel-${imovelId}/${filename}`;
+      } catch {
+        return url;
+      }
+    }));
+  } catch {
+    return images; // se mkdir falhar, mantém URLs como estão
+  }
 }
 
 interface ImovelRow extends RowDataPacket {

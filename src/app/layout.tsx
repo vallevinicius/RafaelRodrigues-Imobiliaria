@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Rafael Rodrigues Imóveis — Venda e Locação em Saquarema",
   description:
-    "Encontre o imóvel dos seus sonhos em Saquarema e região. Apartamentos, casas, coberturas e terrenos para venda e locação com atendimento personalizado.",
+    "Encontre o imóvel dos seus sonhos em Saquarema e região. Apartamentos, casas, coberturas e terrenos para compra, venda e locação com atendimento personalizado.",
   keywords: [
     "imóveis Saquarema",
     "apartamentos à venda Saquarema",

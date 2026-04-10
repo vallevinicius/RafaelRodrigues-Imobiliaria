@@ -93,7 +93,7 @@ export default function SearchWidget({ onSearch }: SearchWidgetProps) {
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-px bg-[var(--color-surface-offset)]">
 
         {/* Tipo de negócio */}
-        <div className="min-w-0 bg-[var(--color-surface)] px-6 py-4 min-h-[90px] xl:col-span-3">
+        <div className="min-w-0 bg-[var(--color-surface)] px-4 py-3 md:px-6 md:py-4 min-h-[68px] md:min-h-[90px] xl:col-span-3">
           <label htmlFor="transacao" className="text-[11px] font-semibold text-[var(--color-text-muted)] uppercase tracking-widest">
             Negócio
           </label>
@@ -117,7 +117,7 @@ export default function SearchWidget({ onSearch }: SearchWidgetProps) {
         </div>
 
         {/* Tipo de imóvel */}
-        <div className="min-w-0 bg-[var(--color-surface)] px-6 py-4 min-h-[90px] xl:col-span-3">
+        <div className="min-w-0 bg-[var(--color-surface)] px-4 py-3 md:px-6 md:py-4 min-h-[68px] md:min-h-[90px] xl:col-span-3">
           <label htmlFor="tipo" className="text-[11px] font-semibold text-[var(--color-text-muted)] uppercase tracking-widest">
             Tipo de Imóvel
           </label>
@@ -143,7 +143,7 @@ export default function SearchWidget({ onSearch }: SearchWidgetProps) {
         </div>
 
         {/* Bairro */}
-        <div className="min-w-0 bg-[var(--color-surface)] px-6 py-4 min-h-[90px] md:col-span-2 xl:col-span-3">
+        <div className="min-w-0 bg-[var(--color-surface)] px-4 py-3 md:px-6 md:py-4 min-h-[68px] md:min-h-[90px] md:col-span-2 xl:col-span-3">
           <label htmlFor="localizacao" className="text-[11px] font-semibold text-[var(--color-text-muted)] uppercase tracking-widest">
             Bairro
           </label>
@@ -169,7 +169,7 @@ export default function SearchWidget({ onSearch }: SearchWidgetProps) {
         </div>
 
         {/* Dormitórios */}
-        <div className="min-w-0 bg-[var(--color-surface)] px-6 py-4 min-h-[90px] xl:col-span-2">
+        <div className="min-w-0 bg-[var(--color-surface)] px-4 py-3 md:px-6 md:py-4 min-h-[68px] md:min-h-[90px] xl:col-span-2">
           <label htmlFor="dormitorios" className="text-[11px] font-semibold text-[var(--color-text-muted)] uppercase tracking-widest">
             Dormitórios
           </label>
@@ -197,7 +197,7 @@ export default function SearchWidget({ onSearch }: SearchWidgetProps) {
         {/* Botão */}
         <button
           type="submit"
-          className="min-h-[90px] px-8 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-white font-semibold text-base tracking-[0.06em] transition-colors inline-flex items-center justify-center gap-2 xl:col-span-1"
+          className="min-h-[56px] md:min-h-[90px] px-8 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-white font-semibold text-base tracking-[0.06em] transition-colors inline-flex items-center justify-center gap-2 xl:col-span-1"
           aria-label="Buscar imóveis"
         >
           <Search size={18} /> BUSCAR

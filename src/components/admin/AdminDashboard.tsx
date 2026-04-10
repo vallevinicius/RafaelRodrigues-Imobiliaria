@@ -8,6 +8,8 @@ import {
 import { logout } from '@/lib/admin-auth';
 import { fetchImoveisApi, removeImovelApi } from '@/lib/imoveis-store';
 import ImovelForm from './ImovelForm';
+import ReferenciasList from './ReferenciasList';
+import ContratosList from './ContratosList';
 import type { Imovel } from '@/types';
 import { formatBRL } from '@/lib/booking';
 
@@ -27,6 +29,7 @@ const TIPO_LABEL: Record<string, string> = {
 export default function AdminDashboard({ apiKey, onLogout }: Props) {
   const [imoveis, setImoveis] = useState<Imovel[]>([]);
   const [view, setView] = useState<'list' | 'form'>('list');
+  const [tab, setTab] = useState<'imoveis' | 'referencias' | 'contratos'>('imoveis');
   const [editing, setEditing] = useState<Imovel | null>(null);
   const [filter, setFilter] = useState('');
   const [confirmDelete, setConfirmDelete] = useState<Imovel | null>(null);
@@ -190,6 +193,33 @@ export default function AdminDashboard({ apiKey, onLogout }: Props) {
           ))}
         </div>
 
+        {/* ── Tabs ── */}
+        <div className="flex gap-0" style={{ borderBottom: '1px solid var(--color-border)' }}>
+          {([
+            { key: 'imoveis', label: 'Imóveis' },
+            { key: 'referencias', label: 'Referências' },
+            { key: 'contratos', label: 'Contratos Ativos' },
+          ] as const).map(({ key, label }) => (
+            <button
+              key={key}
+              onClick={() => setTab(key)}
+              className="px-5 py-3 text-sm font-bold uppercase tracking-widest transition-colors"
+              style={{
+                color: tab === key ? 'var(--color-primary)' : 'var(--color-text-muted)',
+                borderBottom: tab === key ? '2px solid var(--color-primary)' : '2px solid transparent',
+                background: 'transparent',
+                marginBottom: '-1px',
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'referencias' && <ReferenciasList apiKey={apiKey} />}
+        {tab === 'contratos' && <ContratosList apiKey={apiKey} />}
+
+        {tab === 'imoveis' && (<>
         {/* ── Toolbar ── */}
         <div className="flex items-center justify-between gap-4 flex-wrap">
           <h2 className="font-bold uppercase tracking-widest text-white" style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-lg)' }}>
@@ -351,8 +381,9 @@ export default function AdminDashboard({ apiKey, onLogout }: Props) {
         </div>
 
         <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-faint)' }}>
-          {filtered.length} imóvel{filtered.length !== 1 ? 'is' : ''} exibido{filtered.length !== 1 ? 's' : ''} · Dados salvos localmente no navegador.
+          {filtered.length} imóvel{filtered.length !== 1 ? 'is' : ''} exibido{filtered.length !== 1 ? 's' : ''} de {total} cadastrado{total !== 1 ? 's' : ''}.
         </p>
+        </>)}
       </main>
     </div>
   );

@@ -7,7 +7,7 @@ export default function Footer() {
       className="section-sm border-t border-[var(--color-border)] bg-[var(--color-surface)]"
     >
       <div className="container-wide">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-[2fr_1fr_1.5fr_1fr] gap-8 mb-8">
           <div>
             <h3
               className="mb-3"

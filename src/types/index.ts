@@ -77,4 +77,32 @@ export interface ContatoResponse {
   message: string;
 }
 
+// --- REFERÊNCIAS DE CLIENTES ---
+export interface Referencia {
+  id?: number;
+  clienteNome: string;
+  texto: string;
+  imovelTitulo?: string;
+  fotoUrl?: string;     // foto ou logo do cliente/empresa
+  nota: number; // 1-5
+  aprovado: boolean;
+  criadoEm?: string;
+}
+
+// --- CONTRATOS ATIVOS ---
+export interface Contrato {
+  id?: number;
+  imovelTitulo: string;
+  imovelId?: number;
+  clienteNome: string;
+  clienteContato?: string;
+  logoUrl?: string;       // logo da empresa parceira
+  tipo: 'locacao' | 'venda' | 'temporada';
+  valor: number;
+  dataInicio: string; // YYYY-MM-DD
+  dataFim?: string;
+  status: 'ativo' | 'encerrado' | 'pendente';
+  observacoes?: string;
+  criadoEm?: string;
+}
 

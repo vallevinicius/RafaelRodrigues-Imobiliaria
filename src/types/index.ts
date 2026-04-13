@@ -51,6 +51,7 @@ export interface ImovelSearchParams {
   localizacao?: string;
   dormitoriosMin?: number;
   precoMax?: number;
+  destaque?: boolean;
 }
 
 // --- DADOS DO INTERESSADO ---

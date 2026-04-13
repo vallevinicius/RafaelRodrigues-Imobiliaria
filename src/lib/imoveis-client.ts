@@ -9,6 +9,7 @@ export async function fetchImoveis(
 
   return all.filter((imovel) => {
     if (!imovel.disponivel) return false;
+    if (params?.destaque && !imovel.destaque) return false;
     if (params?.transacao && imovel.transacao !== params.transacao) return false;
     if (params?.tipo && imovel.tipo !== params.tipo) return false;
     if (params?.localizacao) {

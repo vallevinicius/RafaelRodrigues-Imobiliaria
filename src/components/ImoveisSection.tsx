@@ -28,6 +28,7 @@ export default function ImoveisSection({
     searchParams?.localizacao,
     searchParams?.dormitoriosMin,
     searchParams?.precoMax,
+    searchParams?.destaque,
   ]);
 
   const filtroAtivo =
@@ -35,7 +36,12 @@ export default function ImoveisSection({
     (searchParams.transacao ||
       searchParams.tipo ||
       searchParams.localizacao ||
-      searchParams.dormitoriosMin);
+      searchParams.dormitoriosMin ||
+      searchParams.precoMax);
+
+  if (!loading && !filtroAtivo && imoveis.length === 0) {
+    return null;
+  }
 
   return (
     <section

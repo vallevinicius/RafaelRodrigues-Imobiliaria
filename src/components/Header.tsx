@@ -24,9 +24,11 @@ export default function Header() {
             className="flex items-center gap-2 group"
             aria-label="Rafael Rodrigues Imóveis"
           >
-            <div className="h-10 w-10 rounded-none bg-[var(--color-primary)] flex items-center justify-center">
-              <Home size={20} className="text-white" />
-            </div>
+            <img 
+              src="/logo_rafa.jpeg" 
+              alt="Logo Rafael Rodrigues Imóveis"
+              className="h-10 w-auto rounded-md object-cover"
+            />
             <div>
               <p className="leading-none font-bold text-white group-hover:text-[var(--color-primary)] transition-colors" style={{ letterSpacing: '0.04em' }}>
                 Rafael Rodrigues Imóveis

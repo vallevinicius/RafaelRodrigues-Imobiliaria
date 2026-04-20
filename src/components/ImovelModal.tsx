@@ -11,6 +11,8 @@ import {
   Maximize,
   MapPin,
   Tag,
+  Video,
+  Play,
   type LucideIcon,
   Wifi,
   Shield,
@@ -90,6 +92,114 @@ interface ImovelModalProps {
   onClose: () => void;
 }
 
+type MediaItem =
+  | { kind: "image"; src: string }
+  | { kind: "video"; src: string; embedSrc?: string; platform: "youtube" | "vimeo" | "file" | "url" };
+
+function ensureUrlProtocol(raw: string): string {
+  const value = raw.trim();
+  if (!value) return value;
+  if (/^https?:\/\//i.test(value) || value.startsWith("/")) return value;
+  return `https://${value}`;
+}
+
+function getYouTubeId(rawUrl: string): string | null {
+  try {
+    const normalized = ensureUrlProtocol(rawUrl);
+    const url = new URL(normalized);
+    const host = url.hostname.replace(/^www\./, "").toLowerCase();
+
+    if (host === "youtu.be") {
+      const id = url.pathname.split("/").filter(Boolean)[0];
+      return id || null;
+    }
+
+    if (host === "youtube.com" || host === "m.youtube.com") {
+      const v = url.searchParams.get("v");
+      if (v) return v;
+
+      const parts = url.pathname.split("/").filter(Boolean);
+      if (parts[0] === "embed" && parts[1]) return parts[1];
+      if (parts[0] === "shorts" && parts[1]) return parts[1];
+      if (parts[0] === "live" && parts[1]) return parts[1];
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function getVimeoId(rawUrl: string): string | null {
+  try {
+    const normalized = ensureUrlProtocol(rawUrl);
+    const url = new URL(normalized);
+    const host = url.hostname.replace(/^www\./, "").toLowerCase();
+
+    if (host === "vimeo.com") {
+      const id = url.pathname.split("/").filter(Boolean)[0];
+      return id && /^\d+$/.test(id) ? id : null;
+    }
+
+    if (host === "player.vimeo.com") {
+      const parts = url.pathname.split("/").filter(Boolean);
+      if (parts[0] === "video" && parts[1] && /^\d+$/.test(parts[1])) return parts[1];
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function isDirectVideoUrl(rawUrl: string): boolean {
+  try {
+    const normalized = ensureUrlProtocol(rawUrl);
+    const url = new URL(normalized, "http://localhost");
+    return /\.(mp4|webm|ogg|mov|m4v)$/i.test(url.pathname);
+  } catch {
+    return /\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(rawUrl);
+  }
+}
+
+function toVideoMedia(url: string): MediaItem {
+  const clean = url.trim();
+
+  const ytId = getYouTubeId(clean);
+  if (ytId) {
+    return {
+      kind: "video",
+      src: clean,
+      embedSrc: `https://www.youtube.com/embed/${ytId}?rel=0&modestbranding=1`,
+      platform: "youtube",
+    };
+  }
+
+  const vimeoId = getVimeoId(clean);
+  if (vimeoId) {
+    return {
+      kind: "video",
+      src: clean,
+      embedSrc: `https://player.vimeo.com/video/${vimeoId}`,
+      platform: "vimeo",
+    };
+  }
+
+  if (isDirectVideoUrl(clean)) {
+    return {
+      kind: "video",
+      src: clean,
+      platform: "file",
+    };
+  }
+
+  return {
+    kind: "video",
+    src: clean,
+    platform: "url",
+  };
+}
+
 export default function ImovelModal({ open, imovel, onClose }: ImovelModalProps) {
   const [imgIdx, setImgIdx] = useState(0);
 
@@ -118,10 +228,17 @@ export default function ImovelModal({ open, imovel, onClose }: ImovelModalProps)
   if (!open || !imovel) return null;
 
   const isVenda = imovel.transacao === "venda";
-  const totalImgs = imovel.images.length;
+  const mediaItems: MediaItem[] = [
+    ...imovel.images.filter((u) => u.trim() !== "").map((src) => ({ kind: "image" as const, src })),
+    ...(imovel.videos ?? []).filter((u) => u.trim() !== "").map(toVideoMedia),
+  ];
+  const totalMedia = mediaItems.length;
+  const currentMedia = mediaItems[imgIdx];
+  const isCurrentVideo = currentMedia?.kind === "video";
+  const mediaKindLabel = isCurrentVideo ? "Vídeo" : "Foto";
 
-  function prev() { setImgIdx((i) => (i - 1 + totalImgs) % totalImgs); }
-  function next() { setImgIdx((i) => (i + 1) % totalImgs); }
+  function prev() { setImgIdx((i) => (i - 1 + totalMedia) % totalMedia); }
+  function next() { setImgIdx((i) => (i + 1) % totalMedia); }
 
   return (
     <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto p-4 md:p-8">
@@ -150,93 +267,182 @@ export default function ImovelModal({ open, imovel, onClose }: ImovelModalProps)
           <X size={18} />
         </button>
 
-        {/* ── Galeria de fotos ── */}
-        <div className="relative bg-black" style={{ aspectRatio: "16/9" }}>
-          <img
-            src={imovel.images[imgIdx] ?? imovel.images[0]}
-            alt={`${imovel.titulo} — foto ${imgIdx + 1}`}
-            className="w-full h-full object-cover transition-opacity duration-300"
-            onError={(e) => {
-              (e.target as HTMLImageElement).src = `https://picsum.photos/seed/${imovel.id}-${imgIdx}/1200/675`;
-            }}
-          />
+        {/* ── Galeria de mídia ── */}
+        <div
+          className="relative"
+          style={{
+            background: "radial-gradient(circle at top left, rgba(255,255,255,0.08), rgba(0,0,0,0.92) 58%)",
+          }}
+        >
+          <div className="relative" style={{ aspectRatio: "16/9" }}>
+            {currentMedia?.kind === "video" ? (
+              <div
+              className="w-full h-full p-3 sm:p-4 md:p-6 flex items-center justify-center cursor-pointer group"
+              onClick={() => window.open(currentMedia.src, "_blank", "noopener,noreferrer")}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  window.open(currentMedia.src, "_blank", "noopener,noreferrer");
+                }
+              }}
+              title="Clique para abrir em nova aba"
+            >
+              <div
+                className="w-full h-full overflow-hidden rounded-lg relative"
+                style={{
+                  border: "1px solid rgba(255,255,255,0.14)",
+                  boxShadow: "0 24px 44px rgba(0,0,0,0.38)",
+                  background: "#000",
+                }}
+              >
+                {currentMedia.platform === "file" ? (
+                  <video
+                    key={`video-file-${currentMedia.src}`}
+                    src={currentMedia.src}
+                    controls
+                    playsInline
+                    className="w-full h-full object-contain pointer-events-none"
+                  />
+                ) : currentMedia.embedSrc ? (
+                  <iframe
+                    key={`video-embed-${currentMedia.embedSrc}`}
+                    src={currentMedia.embedSrc}
+                    className="w-full h-full pointer-events-none"
+                    title={`${imovel.titulo} — vídeo ${imgIdx + 1}`}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    allowFullScreen
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center p-6 text-center text-white/90">
+                    <div
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-md"
+                      style={{ border: "1px solid rgba(255,255,255,0.25)", background: "rgba(255,255,255,0.08)" }}
+                    >
+                      <Video size={16} aria-hidden="true" />
+                      Link de vídeo não compatível para player embutido
+                    </div>
+                  </div>
+                )}
+
+                {/* Hint visual de clique */}
+                <div
+                  className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                  style={{
+                    background: "rgba(0,0,0,0.4)",
+                    pointerEvents: "none",
+                  }}
+                >
+                  <div className="text-center">
+                    <div className="w-16 h-16 rounded-full flex items-center justify-center mb-2 mx-auto" style={{ background: "rgba(255,255,255,0.15)" }}>
+                      <Play size={28} className="text-white" style={{ marginLeft: "2px" }} />
+                    </div>
+                    <span className="text-white text-sm font-semibold">Abrir em nova aba</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            ) : (
+              <img
+                src={currentMedia?.src ?? imovel.images[0]}
+                alt={`${imovel.titulo} — foto ${imgIdx + 1}`}
+                className="w-full h-full object-cover transition-opacity duration-300"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src = `https://picsum.photos/seed/${imovel.id}-${imgIdx}/1200/675`;
+                }}
+              />
+            )}
+          </div>
 
           {/* Badges */}
           <div className="absolute top-4 left-4 flex gap-2 z-10">
             <span
-              className={`px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-white ${
+              className={`px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-white shadow-lg ${
                 isVenda ? "bg-[var(--color-primary)]" : "bg-emerald-600"
               }`}
             >
               {isVenda ? "Venda" : "Locação"}
             </span>
             {imovel.destaque && (
-              <span className="px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-white bg-amber-500">
+              <span className="px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-white bg-amber-500 shadow-lg">
                 Destaque
               </span>
             )}
           </div>
 
-          {/* Contador de fotos */}
-          <div className="absolute top-4 right-14 z-10 px-2.5 py-1 rounded-full bg-black/55 text-white text-[11px] font-semibold">
-            {imgIdx + 1} / {totalImgs}
+          {/* Tipo de mídia + contador */}
+          <div className="absolute top-4 right-14 z-10 flex items-center gap-2">
+            <span
+              className="px-2.5 py-1 rounded-full text-[11px] font-semibold text-white flex items-center gap-1.5"
+              style={{ background: "rgba(0,0,0,0.55)", border: "1px solid rgba(255,255,255,0.15)" }}
+            >
+              {isCurrentVideo ? <Video size={12} aria-hidden="true" /> : <Play size={12} aria-hidden="true" />}
+              {mediaKindLabel}
+            </span>
+            <span
+              className="px-2.5 py-1 rounded-full text-[11px] font-semibold text-white"
+              style={{ background: "rgba(0,0,0,0.55)", border: "1px solid rgba(255,255,255,0.15)" }}
+            >
+              {imgIdx + 1} / {totalMedia}
+            </span>
           </div>
 
           {/* Setas navegação */}
-          {totalImgs > 1 && (
+          {totalMedia > 1 && (
             <>
               <button
                 onClick={prev}
-                className="absolute left-3 top-1/2 -translate-y-1/2 z-10 p-2.5 rounded-full bg-black/55 text-white hover:bg-black/80 transition-colors"
-                aria-label="Foto anterior"
+                className="absolute left-3 top-1/2 -translate-y-1/2 z-10 p-2.5 rounded-full text-white transition-colors"
+                style={{ background: "rgba(0,0,0,0.55)", border: "1px solid rgba(255,255,255,0.2)" }}
+                aria-label="Mídia anterior"
               >
                 <ChevronLeft size={20} />
               </button>
               <button
                 onClick={next}
-                className="absolute right-3 top-1/2 -translate-y-1/2 z-10 p-2.5 rounded-full bg-black/55 text-white hover:bg-black/80 transition-colors"
-                aria-label="Próxima foto"
+                className="absolute right-3 top-1/2 -translate-y-1/2 z-10 p-2.5 rounded-full text-white transition-colors"
+                style={{ background: "rgba(0,0,0,0.55)", border: "1px solid rgba(255,255,255,0.2)" }}
+                aria-label="Próxima mídia"
               >
                 <ChevronRight size={20} />
               </button>
-
-              {/* Dots */}
-              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 flex gap-1.5">
-                {imovel.images.map((_, i) => (
-                  <button
-                    key={i}
-                    onClick={() => setImgIdx(i)}
-                    aria-label={`Ver foto ${i + 1}`}
-                    className="rounded-full transition-all"
-                    style={{
-                      width: i === imgIdx ? "20px" : "8px",
-                      height: "8px",
-                      background: i === imgIdx ? "var(--color-primary)" : "rgba(255,255,255,0.45)",
-                    }}
-                  />
-                ))}
-              </div>
             </>
           )}
 
           {/* Thumbnails */}
-          {totalImgs > 1 && (
-            <div className="absolute bottom-0 left-0 right-0 h-[72px] bg-gradient-to-t from-black/80 to-transparent flex items-end pb-3 px-3 gap-2 overflow-x-auto">
-              {imovel.images.map((src, i) => (
+          {totalMedia > 1 && (
+            <div
+              className="px-3 py-3 md:px-4 md:py-4 flex items-center gap-2.5 overflow-x-auto"
+              style={{
+                background: "linear-gradient(180deg, rgba(0,0,0,0.0) 0%, rgba(0,0,0,0.45) 100%)",
+                borderTop: "1px solid rgba(255,255,255,0.08)",
+              }}
+            >
+              {mediaItems.map((media, i) => (
                 <button
                   key={i}
                   onClick={() => setImgIdx(i)}
-                  aria-label={`Ver foto ${i + 1}`}
-                  className="shrink-0 rounded overflow-hidden transition-all"
+                  aria-label={media.kind === "video" ? `Ver vídeo ${i + 1}` : `Ver foto ${i + 1}`}
+                  className="shrink-0 rounded-md overflow-hidden transition-all"
                   style={{
-                    width: "52px",
-                    height: "40px",
-                    outline: i === imgIdx ? "2px solid var(--color-primary)" : "2px solid transparent",
-                    outlineOffset: "1px",
-                    opacity: i === imgIdx ? 1 : 0.6,
+                    width: "62px",
+                    height: "44px",
+                    border: i === imgIdx ? "2px solid var(--color-primary)" : "1px solid rgba(255,255,255,0.18)",
+                    transform: i === imgIdx ? "translateY(-1px)" : "translateY(0)",
+                    boxShadow: i === imgIdx ? "0 8px 18px rgba(242,98,10,0.35)" : "none",
+                    opacity: i === imgIdx ? 1 : 0.75,
                   }}
                 >
-                  <img src={src} alt="" className="w-full h-full object-cover" />
+                  {media.kind === "video" ? (
+                    <div className="w-full h-full flex items-center justify-center bg-black text-white">
+                      <div className="w-6 h-6 rounded-full flex items-center justify-center" style={{ background: "rgba(255,255,255,0.14)" }}>
+                        <Video size={12} aria-hidden="true" />
+                      </div>
+                    </div>
+                  ) : (
+                    <img src={media.src} alt="" className="w-full h-full object-cover" />
+                  )}
                 </button>
               ))}
             </div>

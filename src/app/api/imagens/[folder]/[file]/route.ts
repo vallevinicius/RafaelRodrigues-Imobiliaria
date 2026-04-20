@@ -8,6 +8,8 @@ const MIME: Record<string, string> = {
   jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
   gif: 'image/gif', webp: 'image/webp', avif: 'image/avif',
   svg: 'image/svg+xml', bmp: 'image/bmp',
+  mp4: 'video/mp4', webm: 'video/webm', ogg: 'video/ogg',
+  mov: 'video/quicktime', m4v: 'video/x-m4v',
 };
 
 // Aceita só "temp" ou "imovel-{número}"

@@ -8,14 +8,14 @@ import path from 'path';
 
 const UPLOADS_ROOT = path.join(process.cwd(), 'uploads');
 
-// Move imagens temporárias para a pasta definitiva do imóvel
-// Nunca lança exceção — falha silenciosa mantém a URL original
-async function moveImagesToImovel(images: string[], imovelId: number): Promise<string[]> {
+// Move uploads temporários (/api/imagens/temp/...) para a pasta definitiva do imóvel.
+// Nunca lança exceção — falha silenciosa mantém a URL original.
+async function moveTempUploadsToImovel(urls: string[], imovelId: number): Promise<string[]> {
   try {
     const destDir = path.join(UPLOADS_ROOT, `imovel-${imovelId}`);
     await mkdir(destDir, { recursive: true });
 
-    return await Promise.all(images.map(async (url) => {
+    return await Promise.all(urls.map(async (url) => {
       const m = url.match(/^\/api\/imagens\/temp\/([a-zA-Z0-9._-]+)$/);
       if (!m) return url; // já está no lugar certo
       const filename = m[1];
@@ -29,7 +29,7 @@ async function moveImagesToImovel(images: string[], imovelId: number): Promise<s
       }
     }));
   } catch {
-    return images; // se mkdir falhar, mantém URLs como estão
+    return urls; // se mkdir falhar, mantém URLs como estão
   }
 }
 
@@ -54,6 +54,7 @@ interface ImovelRow extends RowDataPacket {
   cidade: string;
   estado: string;
   images: string;
+  videos: string | null;
   atributos: string;
   destaque: number;
   disponivel: number;
@@ -82,6 +83,10 @@ function rowToImovel(row: ImovelRow): Imovel {
     cidade: row.cidade,
     estado: row.estado,
     images: typeof row.images === 'string' ? JSON.parse(row.images) : row.images,
+    videos:
+      row.videos == null
+        ? []
+        : (typeof row.videos === 'string' ? JSON.parse(row.videos) : row.videos),
     atributos: typeof row.atributos === 'string' ? JSON.parse(row.atributos) : row.atributos,
     destaque: Boolean(row.destaque),
     disponivel: Boolean(row.disponivel),
@@ -117,7 +122,7 @@ export async function POST(req: NextRequest) {
       im.dormitorios, im.suites, im.banheiros, im.vagas,
       im.areaTotal, im.areaConstruida ?? null,
       im.bairro, im.cidade, im.estado,
-      JSON.stringify(im.images), JSON.stringify(im.atributos),
+      JSON.stringify(im.images), JSON.stringify(im.videos ?? []), JSON.stringify(im.atributos),
       im.destaque ? 1 : 0, im.disponivel ? 1 : 0, im.vendido ? 1 : 0,
     ];
 
@@ -128,15 +133,22 @@ export async function POST(req: NextRequest) {
            codigo=?, titulo=?, descricao=?, tipo=?, transacao=?, preco=?,
            preco_negociavel=?, condominio=?, iptu=?, dormitorios=?, suites=?,
            banheiros=?, vagas=?, area_total=?, area_construida=?,
-           bairro=?, cidade=?, estado=?, images=?, atributos=?,
+           bairro=?, cidade=?, estado=?, images=?, videos=?, atributos=?,
            destaque=?, disponivel=?, vendido=?
          WHERE id=?`,
         [...values, im.id]
       );
-      // Move imagens temp para pasta do imóvel e atualiza URLs
-      const updatedImgs = await moveImagesToImovel(im.images, im.id);
-      if (updatedImgs.some((u, i) => u !== im.images[i])) {
-        await query('UPDATE imoveis SET images = ? WHERE id = ?', [JSON.stringify(updatedImgs), im.id]);
+      // Move uploads temp para pasta do imóvel e atualiza URLs
+      const updatedImgs = await moveTempUploadsToImovel(im.images, im.id);
+      const updatedVids = await moveTempUploadsToImovel(im.videos ?? [], im.id);
+      const imagesChanged = updatedImgs.some((u, i) => u !== im.images[i]);
+      const videosChanged = updatedVids.some((u, i) => u !== (im.videos ?? [])[i]);
+      if (imagesChanged || videosChanged) {
+        await query('UPDATE imoveis SET images = ?, videos = ? WHERE id = ?', [
+          JSON.stringify(updatedImgs),
+          JSON.stringify(updatedVids),
+          im.id,
+        ]);
       }
       return NextResponse.json({ ok: true, id: im.id });
     } else {
@@ -146,14 +158,21 @@ export async function POST(req: NextRequest) {
            (codigo, titulo, descricao, tipo, transacao, preco, preco_negociavel,
             condominio, iptu, dormitorios, suites, banheiros, vagas,
             area_total, area_construida, bairro, cidade, estado,
-            images, atributos, destaque, disponivel, vendido)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+             images, videos, atributos, destaque, disponivel, vendido)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         values
       );
-      // Move imagens temp para pasta do novo imóvel e atualiza URLs
-      const updatedImgs = await moveImagesToImovel(im.images, result.insertId);
-      if (updatedImgs.some((u, i) => u !== im.images[i])) {
-        await query('UPDATE imoveis SET images = ? WHERE id = ?', [JSON.stringify(updatedImgs), result.insertId]);
+      // Move uploads temp para pasta do novo imóvel e atualiza URLs
+      const updatedImgs = await moveTempUploadsToImovel(im.images, result.insertId);
+      const updatedVids = await moveTempUploadsToImovel(im.videos ?? [], result.insertId);
+      const imagesChanged = updatedImgs.some((u, i) => u !== im.images[i]);
+      const videosChanged = updatedVids.some((u, i) => u !== (im.videos ?? [])[i]);
+      if (imagesChanged || videosChanged) {
+        await query('UPDATE imoveis SET images = ?, videos = ? WHERE id = ?', [
+          JSON.stringify(updatedImgs),
+          JSON.stringify(updatedVids),
+          result.insertId,
+        ]);
       }
       return NextResponse.json({ ok: true, id: result.insertId });
     }

@@ -42,6 +42,24 @@ export async function query<T = mysql.RowDataPacket[]>(
   return rows as T;
 }
 
+async function ensureColumn(table: string, column: string, definition: string): Promise<void> {
+  const [rows] = await pool.query<mysql.RowDataPacket[]>(
+    `
+      SELECT 1
+      FROM information_schema.columns
+      WHERE table_schema = DATABASE()
+        AND table_name = ?
+        AND column_name = ?
+      LIMIT 1
+    `,
+    [table, column]
+  );
+
+  if (rows.length === 0) {
+    await pool.execute(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
+}
+
 // Inicializa as tabelas se não existirem (chamado nas API routes)
 export async function initDb(): Promise<void> {
   await pool.execute(`
@@ -75,10 +93,6 @@ export async function initDb(): Promise<void> {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
   `);
 
-  // Migração segura: adiciona colunas caso o banco já exista sem elas
-  await pool.execute(`ALTER TABLE referencias ADD COLUMN IF NOT EXISTS foto_url VARCHAR(500) DEFAULT NULL`).catch(() => {});
-  await pool.execute(`ALTER TABLE contratos ADD COLUMN IF NOT EXISTS logo_url VARCHAR(500) DEFAULT NULL`).catch(() => {});
-
   await pool.execute(`
     CREATE TABLE IF NOT EXISTS imoveis (
       id            INT           NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -101,6 +115,7 @@ export async function initDb(): Promise<void> {
       cidade        VARCHAR(120)  NOT NULL DEFAULT 'Saquarema',
       estado        VARCHAR(2)    NOT NULL DEFAULT 'RJ',
       images        JSON          NOT NULL,
+      videos        JSON          DEFAULT NULL,
       atributos     JSON          NOT NULL,
       destaque      TINYINT(1)    NOT NULL DEFAULT 0,
       disponivel    TINYINT(1)    NOT NULL DEFAULT 1,
@@ -109,6 +124,11 @@ export async function initDb(): Promise<void> {
       atualizado_em TIMESTAMP     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
   `);
+
+  // Migração segura e compatível com versões sem IF NOT EXISTS no ALTER TABLE
+  await ensureColumn('referencias', 'foto_url', 'VARCHAR(500) DEFAULT NULL');
+  await ensureColumn('contratos', 'logo_url', 'VARCHAR(500) DEFAULT NULL');
+  await ensureColumn('imoveis', 'videos', 'JSON DEFAULT NULL');
 }
 
 export default pool;

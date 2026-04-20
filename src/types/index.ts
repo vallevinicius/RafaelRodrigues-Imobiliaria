@@ -38,6 +38,7 @@ export interface Imovel {
   cidade: string;
   estado: string;
   images: string[];
+  videos?: string[];
   atributos: ImovelAtributo[];
   destaque?: boolean;
   disponivel: boolean;

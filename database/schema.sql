@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS imoveis (
   cidade           VARCHAR(120)  NOT NULL DEFAULT 'Saquarema',
   estado           VARCHAR(2)    NOT NULL DEFAULT 'RJ',
   images           JSON          NOT NULL,
+  videos           JSON          DEFAULT NULL,
   atributos        JSON          NOT NULL,
   destaque         TINYINT(1)    NOT NULL DEFAULT 0,
   disponivel       TINYINT(1)    NOT NULL DEFAULT 1,

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowLeft, Plus, Trash2, ImageIcon } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, ImageIcon, Video } from 'lucide-react';
 import type { Imovel, ImovelAtributo, ImovelTipo, TransacaoTipo } from '@/types';
 import { upsertImovelApi } from '@/lib/imoveis-store';
 import { valorPorExtenso } from '@/lib/booking';
@@ -144,6 +144,7 @@ function emptyForm(): FormData {
     cidade: 'Saquarema',
     estado: 'RJ',
     images: [''],
+    videos: [],
     atributos: [],
     destaque: false,
     disponivel: true,
@@ -162,7 +163,14 @@ interface Props {
 
 export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) {
   const [form, setForm] = useState<FormData>(() =>
-    imovel ? { ...imovel } : emptyForm()
+    imovel
+      ? {
+          ...emptyForm(),
+          ...imovel,
+          images: imovel.images?.length ? imovel.images : [''],
+          videos: imovel.videos ?? [],
+        }
+      : emptyForm()
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [customAtributo, setCustomAtributo] = useState('');
@@ -236,10 +244,25 @@ export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) 
     update({ images: form.images.filter((_, i) => i !== idx) });
   }
 
-  const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
+  function setVideo(idx: number, url: string) {
+    const vids = [...(form.videos ?? [])];
+    vids[idx] = url;
+    update({ videos: vids });
+  }
+
+  function addVideo() {
+    update({ videos: [...(form.videos ?? []), ''] });
+  }
+
+  function removeVideo(idx: number) {
+    update({ videos: (form.videos ?? []).filter((_, i) => i !== idx) });
+  }
+
+  const [uploadingImageIdx, setUploadingImageIdx] = useState<number | null>(null);
+  const [uploadingVideoIdx, setUploadingVideoIdx] = useState<number | null>(null);
 
   async function handleFileUpload(idx: number, file: File) {
-    setUploadingIdx(idx);
+    setUploadingImageIdx(idx);
     try {
       const fd = new FormData();
       fd.append('file', file);
@@ -249,9 +272,38 @@ export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) 
         body: fd,
       });
       const data = await res.json();
-      if (res.ok) setImage(idx, data.url);
+      if (res.ok) {
+        setImage(idx, data.url);
+      } else {
+        setErrorMsg(data?.error ?? 'Erro ao enviar imagem');
+      }
+    } catch {
+      setErrorMsg('Falha de conexão ao enviar imagem');
     } finally {
-      setUploadingIdx(null);
+      setUploadingImageIdx(null);
+    }
+  }
+
+  async function handleVideoUpload(idx: number, file: File) {
+    setUploadingVideoIdx(idx);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${apiKey}` },
+        body: fd,
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setVideo(idx, data.url);
+      } else {
+        setErrorMsg(data?.error ?? 'Erro ao enviar vídeo');
+      }
+    } catch {
+      setErrorMsg('Falha de conexão ao enviar vídeo');
+    } finally {
+      setUploadingVideoIdx(null);
     }
   }
 
@@ -308,6 +360,7 @@ export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) 
     const clean: Imovel = {
       ...form,
       images: form.images.filter((u) => u.trim() !== ''),
+      videos: (form.videos ?? []).filter((u) => u.trim() !== ''),
       condominio: form.condominio || undefined,
       iptu: form.iptu || undefined,
       areaConstruida: form.areaConstruida || undefined,
@@ -636,7 +689,7 @@ export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) 
                 style={{ background: 'var(--color-surface-2)', border: '1px solid var(--color-border)', color: 'var(--color-text-muted)' }}
                 title="Enviar do dispositivo"
               >
-                {uploadingIdx === i ? (
+                {uploadingImageIdx === i ? (
                   <span style={{ fontSize: 10 }}>…</span>
                 ) : (
                   <Plus size={14} />
@@ -672,6 +725,65 @@ export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) 
           style={{ color: 'var(--color-primary)', fontSize: 'var(--text-sm)' }}
         >
           <Plus size={13} /> Adicionar foto
+        </button>
+
+        {/* ── Vídeos ── */}
+        <SectionTitle>Vídeos (Opcional)</SectionTitle>
+        <div className="space-y-2">
+          {(form.videos ?? []).map((url, i) => (
+            <div key={`video-${i}`} className="flex items-center gap-2">
+              <div
+                className="w-14 h-10 shrink-0 flex items-center justify-center rounded overflow-hidden"
+                style={{ background: 'var(--color-surface-offset)' }}
+              >
+                <Video size={13} style={{ color: 'var(--color-text-faint)' }} />
+              </div>
+              <input
+                className={`${cls()} flex-1`}
+                style={{ fontSize: 'var(--text-sm)' }}
+                value={url}
+                onChange={(e) => setVideo(i, e.target.value)}
+                placeholder={`URL do vídeo ${i + 1} (YouTube, Vimeo ou .mp4)`}
+              />
+              <label
+                className="shrink-0 flex items-center justify-center w-9 h-9 cursor-pointer transition-colors hover:opacity-80"
+                style={{ background: 'var(--color-surface-2)', border: '1px solid var(--color-border)', color: 'var(--color-text-muted)' }}
+                title="Enviar vídeo do dispositivo"
+              >
+                {uploadingVideoIdx === i ? (
+                  <span style={{ fontSize: 10 }}>…</span>
+                ) : (
+                  <Plus size={14} />
+                )}
+                <input
+                  type="file"
+                  accept="video/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handleVideoUpload(i, file);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => removeVideo(i)}
+                className="p-2 transition-colors hover:text-red-400"
+                style={{ color: 'var(--color-text-muted)' }}
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={addVideo}
+          className="mt-3 flex items-center gap-1.5 font-semibold transition-colors hover:opacity-80"
+          style={{ color: 'var(--color-primary)', fontSize: 'var(--text-sm)' }}
+        >
+          <Plus size={13} /> Adicionar vídeo
         </button>
 
         {/* ── Comodidades ── */}

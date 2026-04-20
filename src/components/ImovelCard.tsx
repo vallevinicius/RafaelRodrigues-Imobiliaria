@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { BedDouble, Bath, Car, Maximize, ArrowRight, MapPin, Tag, type LucideIcon, Wifi, Shield, Dumbbell, Trees, Waves, Flame, Zap, Droplets } from 'lucide-react';
+import { BedDouble, Bath, Car, Maximize, ArrowRight, MapPin, Tag, Video, type LucideIcon, Wifi, Shield, Dumbbell, Trees, Waves, Flame, Zap, Droplets } from 'lucide-react';
 import type { Imovel } from '@/types';
 import { formatBRL, valorPorExtenso } from '@/lib/booking';
 
@@ -49,6 +49,7 @@ interface ImovelCardProps {
 export default function ImovelCard({ imovel, onContato }: ImovelCardProps) {
   const [imgIdx, setImgIdx] = useState(0);
   const isVenda = imovel.transacao === 'venda';
+  const firstVideo = imovel.videos?.find((url) => url.trim() !== '');
 
   return (
     <article
@@ -103,6 +104,12 @@ export default function ImovelCard({ imovel, onContato }: ImovelCardProps) {
         {imovel.destaque && (
           <div className="absolute top-3 right-3 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide rounded-sm bg-amber-500 text-white">
             Destaque
+          </div>
+        )}
+        {firstVideo && (
+          <div className="absolute bottom-3 right-3 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide rounded-sm bg-black/70 text-white flex items-center gap-1.5">
+            <Video size={12} aria-hidden="true" />
+            Vídeo
           </div>
         )}
       </div>
@@ -204,15 +211,17 @@ export default function ImovelCard({ imovel, onContato }: ImovelCardProps) {
                 </div>
               )}
             </div>
-            <button
-              onClick={(e) => { e.stopPropagation(); onContato(imovel); }}
-              className="btn btn-primary flex items-center justify-center gap-1.5 shrink-0 w-full sm:w-auto"
-              style={{ padding: '0.6rem 1.1rem', fontSize: 'var(--text-sm)' }}
-              aria-label={`Ver detalhes de ${imovel.titulo}`}
-            >
-              Ver Detalhes
-              <ArrowRight size={15} aria-hidden="true" />
-            </button>
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <button
+                onClick={(e) => { e.stopPropagation(); onContato(imovel); }}
+                className="btn btn-primary flex items-center justify-center gap-1.5 shrink-0 w-full sm:w-auto"
+                style={{ padding: '0.6rem 1.1rem', fontSize: 'var(--text-sm)' }}
+                aria-label={`Ver detalhes de ${imovel.titulo}`}
+              >
+                {firstVideo ? 'Ver Fotos e Vídeo' : 'Ver Detalhes'}
+                <ArrowRight size={15} aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </div>
       </div>

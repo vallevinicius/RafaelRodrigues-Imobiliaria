@@ -136,6 +136,7 @@ export default function ContratosList({ apiKey }: Props) {
   const [items, setItems] = useState<Contrato[]>([]);
   const [loading, setLoading] = useState(true);
   const [edit, setEdit] = useState<Contrato | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<Contrato | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -183,7 +184,6 @@ export default function ContratosList({ apiKey }: Props) {
   }
 
   async function remove(id: number) {
-    if (!confirm("Excluir este contrato?")) return;
     await fetch(`/api/contratos/${id}`, { method: "DELETE", headers: { authorization: authHeader } });
     load();
   }
@@ -191,8 +191,57 @@ export default function ContratosList({ apiKey }: Props) {
   const ativos = items.filter(i => i.status === "ativo").length;
   const pendentes = items.filter(i => i.status === "pendente").length;
 
+  const DeleteModal = confirmDelete ? (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      style={{ background: "rgba(0,0,0,0.7)", backdropFilter: "blur(4px)" }}
+      onClick={() => setConfirmDelete(null)}
+    >
+      <div
+        className="w-full max-w-sm p-6 space-y-4 bg-[#1e1e1e] border border-gray-700 rounded-lg"
+        onClick={e => e.stopPropagation()}
+      >
+        <div className="flex items-start gap-3">
+          <div className="w-9 h-9 flex items-center justify-center shrink-0 rounded bg-red-900/40 border border-red-800">
+            <span aria-hidden="true">🗑️</span>
+          </div>
+          <div>
+            <h3 className="font-bold text-white text-sm mb-1 uppercase tracking-wider">Excluir contrato?</h3>
+            <p className="text-gray-400 text-xs">
+              O contrato de <span className="text-white">{confirmDelete.clienteNome}</span> será removido permanentemente.
+            </p>
+          </div>
+        </div>
+        <div className="flex gap-3 pt-1">
+          <button
+            onClick={() => setConfirmDelete(null)}
+            className="flex-1 py-2.5 font-bold uppercase tracking-widest text-xs border border-gray-700 text-gray-400 hover:text-white transition-colors"
+          >
+            Cancelar
+          </button>
+          <button
+            onClick={async () => {
+              if (!confirmDelete.id) return;
+              try {
+                setError("");
+                await remove(confirmDelete.id);
+                setConfirmDelete(null);
+              } catch {
+                setError("Erro ao excluir contrato.");
+              }
+            }}
+            className="flex-1 py-2.5 font-bold uppercase tracking-widest text-xs text-white bg-red-600 hover:bg-red-700 transition-colors"
+          >
+            Excluir
+          </button>
+        </div>
+      </div>
+    </div>
+  ) : null;
+
   return (
     <div>
+      {DeleteModal}
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
@@ -413,7 +462,7 @@ export default function ContratosList({ apiKey }: Props) {
                         ✏️
                       </button>
                       <button
-                        onClick={() => remove(item.id!)}
+                        onClick={() => setConfirmDelete(item)}
                         className="p-1.5 rounded text-gray-400 hover:text-red-400 hover:bg-red-950 transition-colors"
                         title="Excluir"
                       >

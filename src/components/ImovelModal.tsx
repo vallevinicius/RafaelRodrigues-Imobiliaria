@@ -94,7 +94,12 @@ interface ImovelModalProps {
 
 type MediaItem =
   | { kind: "image"; src: string }
-  | { kind: "video"; src: string; embedSrc?: string; platform: "youtube" | "vimeo" | "file" | "url" };
+  | {
+      kind: "video";
+      src: string;
+      embedSrc?: string;
+      platform: "youtube" | "vimeo" | "instagram" | "file" | "url";
+    };
 
 function ensureUrlProtocol(raw: string): string {
   const value = raw.trim();
@@ -152,6 +157,27 @@ function getVimeoId(rawUrl: string): string | null {
   }
 }
 
+function getInstagramEmbedUrl(rawUrl: string): string | null {
+  try {
+    const normalized = ensureUrlProtocol(rawUrl);
+    const url = new URL(normalized);
+    const host = url.hostname.replace(/^www\./, "").toLowerCase();
+
+    if (host !== "instagram.com" && host !== "instagr.am") return null;
+
+    const parts = url.pathname.split("/").filter(Boolean);
+    if (parts.length < 2) return null;
+
+    const contentType = parts[0].toLowerCase();
+    const shortcode = parts[1];
+    if (!["reel", "p", "tv"].includes(contentType) || !shortcode) return null;
+
+    return `https://www.instagram.com/${contentType}/${shortcode}/embed`;
+  } catch {
+    return null;
+  }
+}
+
 function isDirectVideoUrl(rawUrl: string): boolean {
   try {
     const normalized = ensureUrlProtocol(rawUrl);
@@ -182,6 +208,16 @@ function toVideoMedia(url: string): MediaItem {
       src: clean,
       embedSrc: `https://player.vimeo.com/video/${vimeoId}`,
       platform: "vimeo",
+    };
+  }
+
+  const instagramEmbedUrl = getInstagramEmbedUrl(clean);
+  if (instagramEmbedUrl) {
+    return {
+      kind: "video",
+      src: clean,
+      embedSrc: instagramEmbedUrl,
+      platform: "instagram",
     };
   }
 

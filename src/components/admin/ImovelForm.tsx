@@ -42,16 +42,8 @@ const ATRIBUTOS_PADRAO: ImovelAtributo[] = [
 ];
 
 const BAIRROS = [
-  'Água Branca', 'Alvorada', 'Areal', 'Asfalto Velho', 'Aterrado',
-  'Bacaxá', 'Barra Nova', 'Barreira', 'Basiléa', 'Bicuíba',
-  'Bonsucesso', 'Boqueirão', "Caixa d' Água", 'Centro', 'Comum',
-  'Condado de Bacaxá', 'Coqueiral', 'De Fátima', 'Engenho Grande',
-  'Gravatá', 'Guarani', 'Ipitangas', 'Itaúna', 'Jaconé', 'Jardim',
-  'Jardim Ipitangas', 'Leigos', 'Madressilva', 'Mombaça', 'Morro dos Pregos',
-  'Palmital', 'Parque Marina', 'Porto da Roça I', 'Porto da Roça II',
-  'Porto Novo', 'Raia', 'Retiro', "Rio d' Areia", 'Rio Mole', 'Rio Seco',
-  'Sampaio Correia', 'São Geraldo', 'Serra de Mato Grosso', 'Tinguí',
-  'Verde Vale', 'Vilatur',
+  'Itaúna', 'Nova Itaúna', 'Leigo', 'Porto da Roca', 'Centro de Saquarema',
+  'Porto Novo', 'Gravata', 'Jardim', 'Barra Nova', 'Areial', 'Boqueirão',
 ];
 
 const TIPO_PREFIXO: Record<ImovelTipo, string> = {

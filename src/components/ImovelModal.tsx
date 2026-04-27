@@ -28,7 +28,7 @@ import { formatBRL } from "@/lib/booking";
 
 // ── WhatsApp ──────────────────────────────────────────────
 // Substitua pelo número real do corretor (somente dígitos, com DDI)
-const WHATSAPP_NUMBER = "554840028922";
+const WHATSAPP_NUMBER = "5522988253718";
 
 function buildWhatsAppUrl(imovel: Imovel): string {
   const msg = `Olá! Tenho interesse no imóvel *${imovel.titulo}* (Cód. ${imovel.codigo}) — ${imovel.bairro}, ${imovel.cidade}/${imovel.estado}. Poderia me dar mais informações?`;

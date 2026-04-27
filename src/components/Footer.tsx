@@ -70,7 +70,15 @@ export default function Footer() {
               style={{ fontSize: "var(--text-sm)" }}
             >
               <li className="flex items-center gap-2">
-                <Phone size={14} /> +55 22 98825-3718
+                <Phone size={14} />
+                <a
+                  href="https://wa.me/5522988253718"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-[var(--color-text)]"
+                >
+                  +55 22 98825-3718
+                </a>
               </li>
               <li className="flex items-center gap-2">
                 <Mail size={14} /> contato@rafaelrodriguesimoveis.com.br

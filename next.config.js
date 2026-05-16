@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
+
 const nextConfig = {
-  // Your config options here
+  output: "standalone",
 };
 
 module.exports = nextConfig;

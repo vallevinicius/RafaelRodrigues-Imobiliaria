@@ -264,6 +264,9 @@ export default function ImovelModal({ open, imovel, onClose }: ImovelModalProps)
   if (!open || !imovel) return null;
 
   const isVenda = imovel.transacao === "venda";
+  const isVendaLocacao = imovel.transacao === "venda_locacao";
+  const isLocacao = imovel.transacao === "locacao" || isVendaLocacao;
+  const tipoNegocioLabel = isVendaLocacao ? "Venda e Locação" : isVenda ? "Venda" : imovel.transacao === "temporada" ? "Temporada" : "Locação";
   const mediaItems: MediaItem[] = [
     ...imovel.images.filter((u) => u.trim() !== "").map((src) => ({ kind: "image" as const, src })),
     ...(imovel.videos ?? []).filter((u) => u.trim() !== "").map(toVideoMedia),
@@ -395,10 +398,10 @@ export default function ImovelModal({ open, imovel, onClose }: ImovelModalProps)
           <div className="absolute top-4 left-4 flex gap-2 z-10">
             <span
               className={`px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-white shadow-lg ${
-                isVenda ? "bg-[var(--color-primary)]" : "bg-emerald-600"
+                isVenda ? "bg-[var(--color-primary)]" : isVendaLocacao ? "bg-sky-600" : "bg-emerald-600"
               }`}
             >
-              {isVenda ? "Venda" : "Locação"}
+              {tipoNegocioLabel}
             </span>
             {imovel.destaque && (
               <span className="px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-white bg-amber-500 shadow-lg">
@@ -525,7 +528,7 @@ export default function ImovelModal({ open, imovel, onClose }: ImovelModalProps)
 
             <div className="text-right shrink-0">
               <p className="text-[var(--color-text-faint)]" style={{ fontSize: "var(--text-xs)" }}>
-                {isVenda ? "Valor de venda" : "Aluguel mensal"}
+                {isVendaLocacao ? "Valor de venda" : isVenda ? "Valor de venda" : imovel.transacao === "temporada" ? "Diária / Semana" : "Aluguel mensal"}
               </p>
               <p
                 className="text-[var(--color-primary)]"
@@ -538,7 +541,17 @@ export default function ImovelModal({ open, imovel, onClose }: ImovelModalProps)
               >
                 {formatBRL(imovel.preco)}
               </p>
-              {!isVenda && imovel.condominio && (
+              {isVendaLocacao && (imovel.precoLocacao ?? 0) > 0 && (
+                <>
+                  <p className="text-[var(--color-text-faint)] mt-1" style={{ fontSize: "var(--text-xs)" }}>
+                    Valor de locação
+                  </p>
+                  <p className="text-sky-400" style={{ fontSize: "var(--text-base)", fontWeight: 700 }}>
+                    {formatBRL(imovel.precoLocacao ?? 0)}
+                  </p>
+                </>
+              )}
+              {isLocacao && imovel.condominio && (
                 <p className="text-[var(--color-text-faint)] mt-0.5" style={{ fontSize: "var(--text-xs)" }}>
                   + {formatBRL(imovel.condominio)} cond.
                 </p>
@@ -574,7 +587,7 @@ export default function ImovelModal({ open, imovel, onClose }: ImovelModalProps)
             {imovel.iptu && (
               <Spec icon={Tag} label={`IPTU: ${formatBRL(imovel.iptu)}/ano`} />
             )}
-            {!isVenda && imovel.condominio && (
+            {isLocacao && imovel.condominio && (
               <Spec icon={Tag} label={`Cond.: ${formatBRL(imovel.condominio)}/mês`} />
             )}
           </div>

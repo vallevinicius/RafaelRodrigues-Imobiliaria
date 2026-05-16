@@ -41,6 +41,7 @@ interface ImovelRow extends RowDataPacket {
   tipo: string;
   transacao: string;
   preco: string;
+  preco_locacao: string | null;
   preco_negociavel: number;
   condominio: string | null;
   iptu: string | null;
@@ -70,6 +71,7 @@ function rowToImovel(row: ImovelRow): Imovel {
     tipo: row.tipo as Imovel['tipo'],
     transacao: row.transacao as Imovel['transacao'],
     preco: Number(row.preco),
+    precoLocacao: row.preco_locacao != null ? Number(row.preco_locacao) : undefined,
     precoNegociavel: Boolean(row.preco_negociavel),
     condominio: row.condominio != null ? Number(row.condominio) : undefined,
     iptu: row.iptu != null ? Number(row.iptu) : undefined,
@@ -117,7 +119,7 @@ export async function POST(req: NextRequest) {
 
     const values = [
       im.codigo, im.titulo, im.descricao,
-      im.tipo, im.transacao, im.preco, im.precoNegociavel ? 1 : 0,
+      im.tipo, im.transacao, im.preco, im.precoLocacao ?? null, im.precoNegociavel ? 1 : 0,
       im.condominio ?? null, im.iptu ?? null,
       im.dormitorios, im.suites, im.banheiros, im.vagas,
       im.areaTotal, im.areaConstruida ?? null,
@@ -130,7 +132,7 @@ export async function POST(req: NextRequest) {
       // Atualiza registro existente
       await query(
         `UPDATE imoveis SET
-           codigo=?, titulo=?, descricao=?, tipo=?, transacao=?, preco=?,
+           codigo=?, titulo=?, descricao=?, tipo=?, transacao=?, preco=?, preco_locacao=?,
            preco_negociavel=?, condominio=?, iptu=?, dormitorios=?, suites=?,
            banheiros=?, vagas=?, area_total=?, area_construida=?,
            bairro=?, cidade=?, estado=?, images=?, videos=?, atributos=?,
@@ -155,11 +157,11 @@ export async function POST(req: NextRequest) {
       // Cria novo registro — id gerado pelo banco
       const result = await query<ResultSetHeader>(
         `INSERT INTO imoveis
-           (codigo, titulo, descricao, tipo, transacao, preco, preco_negociavel,
+           (codigo, titulo, descricao, tipo, transacao, preco, preco_locacao, preco_negociavel,
             condominio, iptu, dormitorios, suites, banheiros, vagas,
             area_total, area_construida, bairro, cidade, estado,
              images, videos, atributos, destaque, disponivel, vendido)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         values
       );
       // Move uploads temp para pasta do novo imóvel e atualiza URLs

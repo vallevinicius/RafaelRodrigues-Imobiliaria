@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS imoveis (
   tipo             ENUM('apartamento','casa','cobertura','terreno','comercial') NOT NULL,
   transacao        ENUM('venda','locacao','temporada','venda_locacao') NOT NULL,
   preco            DECIMAL(14,2) NOT NULL,
+  preco_locacao    DECIMAL(14,2) DEFAULT NULL,
   preco_negociavel TINYINT(1)    NOT NULL DEFAULT 0,
   condominio       DECIMAL(12,2) DEFAULT NULL,
   iptu             DECIMAL(12,2) DEFAULT NULL,

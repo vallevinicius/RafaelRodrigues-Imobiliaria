@@ -42,7 +42,7 @@ const ATRIBUTOS_PADRAO: ImovelAtributo[] = [
 ];
 
 const BAIRROS = [
-  'Itaúna', 'Nova Itaúna', 'Leigo', 'Porto da Roca', 'Centro de Saquarema',
+  'Itaúna', 'Nova Itaúna', 'Barreira', 'Bacaxá', 'Leigo', 'Porto da Roca', 'Centro de Saquarema',
   'Porto Novo', 'Gravata', 'Jardim', 'Barra Nova', 'Areial', 'Boqueirão',
 ];
 
@@ -123,6 +123,7 @@ function emptyForm(): FormData {
     tipo: 'casa',
     transacao: 'venda',
     preco: 0,
+    precoLocacao: undefined,
     precoNegociavel: false,
     condominio: undefined,
     iptu: undefined,
@@ -178,10 +179,11 @@ export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) 
     return num.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
-  type PriceKey = 'preco' | 'condominio' | 'iptu';
+  type PriceKey = 'preco' | 'precoLocacao' | 'condominio' | 'iptu';
 
   const [priceDisplays, setPriceDisplays] = useState<Record<PriceKey, string>>(() => ({
     preco:      fmtBRL(imovel?.preco),
+    precoLocacao: fmtBRL(imovel?.precoLocacao),
     condominio: fmtBRL(imovel?.condominio),
     iptu:       fmtBRL(imovel?.iptu),
   }));
@@ -334,6 +336,9 @@ export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) 
     if (!form.bairro) errs.bairro = 'Selecione o bairro';
     if (!form.descricao.trim()) errs.descricao = 'Obrigatório';
     if (!form.preco || form.preco <= 0) errs.preco = 'Informe o preço';
+    if (form.transacao === 'venda_locacao' && (!form.precoLocacao || form.precoLocacao <= 0)) {
+      errs.precoLocacao = 'Informe o valor de locação';
+    }
     if (!form.areaTotal || form.areaTotal <= 0) errs.areaTotal = 'Informe a área';
     if (form.images.filter((u) => u.trim() !== '').length === 0)
       errs.images = 'Adicione ao menos uma foto';
@@ -353,6 +358,7 @@ export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) 
       ...form,
       images: form.images.filter((u) => u.trim() !== ''),
       videos: (form.videos ?? []).filter((u) => u.trim() !== ''),
+      precoLocacao: form.transacao === 'venda_locacao' ? (form.precoLocacao || undefined) : undefined,
       condominio: form.condominio || undefined,
       iptu: form.iptu || undefined,
       areaConstruida: form.areaConstruida || undefined,
@@ -593,7 +599,7 @@ export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) 
         {/* ── Preços ── */}
         <SectionTitle>Preços</SectionTitle>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Field label={`${form.transacao === 'venda' ? 'Valor de Venda' : form.transacao === 'temporada' ? 'Diária / Semana (R$)' : form.transacao === 'venda_locacao' ? 'Valor de Venda / Locação' : 'Aluguel Mensal'} (R$) *`} error={errors.preco}>
+          <Field label={`${form.transacao === 'venda' ? 'Valor de Venda' : form.transacao === 'temporada' ? 'Diária / Semana (R$)' : form.transacao === 'venda_locacao' ? 'Valor de Venda' : 'Aluguel Mensal'} (R$) *`} error={errors.preco}>
             <input
               type="text"
               inputMode="decimal"
@@ -611,6 +617,26 @@ export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) 
               </p>
             )}
           </Field>
+          {form.transacao === 'venda_locacao' && (
+            <Field label="Valor de Locação (R$) *" error={errors.precoLocacao}>
+              <input
+                type="text"
+                inputMode="decimal"
+                className={cls(errors.precoLocacao)}
+                style={{ fontSize: 'var(--text-sm)' }}
+                value={priceDisplays.precoLocacao}
+                placeholder="R$ 0,00"
+                onChange={(e) => handlePriceChange('precoLocacao', e.target.value)}
+                onFocus={() => handlePriceFocus('precoLocacao')}
+                onBlur={() => handlePriceBlur('precoLocacao')}
+              />
+              {(form.precoLocacao ?? 0) > 0 && (
+                <p style={{ fontSize: '0.72rem', fontStyle: 'italic', color: 'var(--color-text-muted)', marginTop: '0.35rem', lineHeight: 1.4 }}>
+                  {valorPorExtenso(form.precoLocacao ?? 0)}
+                </p>
+              )}
+            </Field>
+          )}
           <Field label="Condomínio / mês (R$)">
             <input
               type="text"

@@ -49,6 +49,9 @@ interface ImovelCardProps {
 export default function ImovelCard({ imovel, onContato }: ImovelCardProps) {
   const [imgIdx, setImgIdx] = useState(0);
   const isVenda = imovel.transacao === 'venda';
+  const isVendaLocacao = imovel.transacao === 'venda_locacao';
+  const isLocacao = imovel.transacao === 'locacao' || isVendaLocacao;
+  const tipoNegocioLabel = isVendaLocacao ? 'Venda e Locação' : isVenda ? 'Venda' : imovel.transacao === 'temporada' ? 'Temporada' : 'Locação';
   const firstVideo = imovel.videos?.find((url) => url.trim() !== '');
 
   return (
@@ -95,10 +98,10 @@ export default function ImovelCard({ imovel, onContato }: ImovelCardProps) {
         {/* Badge de transação */}
         <div
           className={`absolute top-3 left-3 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide rounded-sm text-white ${
-            isVenda ? 'bg-[var(--color-primary)]' : 'bg-emerald-600'
+            isVenda ? 'bg-[var(--color-primary)]' : isVendaLocacao ? 'bg-sky-600' : 'bg-emerald-600'
           }`}
         >
-          {isVenda ? 'Venda' : 'Locação'}
+          {tipoNegocioLabel}
         </div>
         {/* Badge de destaque */}
         {imovel.destaque && (
@@ -186,7 +189,7 @@ export default function ImovelCard({ imovel, onContato }: ImovelCardProps) {
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <div className="text-[var(--color-text-faint)]" style={{ fontSize: 'var(--text-xs)' }}>
-                {isVenda ? 'Valor de venda' : 'Aluguel mensal'}
+                {isVendaLocacao ? 'Valor de venda' : isVenda ? 'Valor de venda' : imovel.transacao === 'temporada' ? 'Diária / Semana' : 'Aluguel mensal'}
               </div>
               <div
                 className="text-[var(--color-primary)]"
@@ -194,13 +197,23 @@ export default function ImovelCard({ imovel, onContato }: ImovelCardProps) {
               >
                 {formatBRL(imovel.preco)}
               </div>
+              {isVendaLocacao && (imovel.precoLocacao ?? 0) > 0 && (
+                <div className="mt-2">
+                  <div className="text-[var(--color-text-faint)]" style={{ fontSize: 'var(--text-xs)' }}>
+                    Valor de locação
+                  </div>
+                  <div className="text-sky-400" style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-base)', fontWeight: 700, lineHeight: 1.2 }}>
+                    {formatBRL(imovel.precoLocacao ?? 0)}
+                  </div>
+                </div>
+              )}
               <div
                 className="text-[var(--color-text-faint)]"
                 style={{ fontSize: '0.7rem', fontStyle: 'italic', lineHeight: 1.4, marginTop: '0.2rem' }}
               >
                 {valorPorExtenso(imovel.preco)}
               </div>
-              {!isVenda && imovel.condominio && (
+              {isLocacao && imovel.condominio && (
                 <div className="text-[var(--color-text-faint)] mt-0.5" style={{ fontSize: 'var(--text-xs)' }}>
                   + {formatBRL(imovel.condominio)} cond.
                 </div>

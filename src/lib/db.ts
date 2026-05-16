@@ -102,6 +102,7 @@ export async function initDb(): Promise<void> {
       tipo          ENUM('apartamento','casa','cobertura','terreno','comercial') NOT NULL,
       transacao     ENUM('venda','locacao','temporada','venda_locacao') NOT NULL,
       preco         DECIMAL(14,2) NOT NULL,
+      preco_locacao DECIMAL(14,2) DEFAULT NULL,
       preco_negociavel TINYINT(1) NOT NULL DEFAULT 0,
       condominio    DECIMAL(12,2) DEFAULT NULL,
       iptu          DECIMAL(12,2) DEFAULT NULL,
@@ -129,6 +130,7 @@ export async function initDb(): Promise<void> {
   await ensureColumn('referencias', 'foto_url', 'VARCHAR(500) DEFAULT NULL');
   await ensureColumn('contratos', 'logo_url', 'VARCHAR(500) DEFAULT NULL');
   await ensureColumn('imoveis', 'videos', 'JSON DEFAULT NULL');
+  await ensureColumn('imoveis', 'preco_locacao', 'DECIMAL(14,2) DEFAULT NULL');
 }
 
 export default pool;

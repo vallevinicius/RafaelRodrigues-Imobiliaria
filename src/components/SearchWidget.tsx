@@ -21,6 +21,8 @@ const BAIRROS_SAQUAREMA = [
   "Todos os bairros",
   "Itaúna",
   "Nova Itaúna",
+  "Barreira",
+  "Bacaxá",
   "Leigo",
   "Porto da Roca",
   "Centro de Saquarema",

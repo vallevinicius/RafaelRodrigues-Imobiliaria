@@ -25,6 +25,7 @@ export interface Imovel {
   tipo: ImovelTipo;
   transacao: TransacaoTipo;    // 'venda' ou 'locacao'
   preco: number;               // em BRL
+  precoLocacao?: number;       // em BRL (usado em venda_locacao)
   precoNegociavel?: boolean;
   condominio?: number;         // taxa mensal de condomínio
   iptu?: number;               // IPTU anual

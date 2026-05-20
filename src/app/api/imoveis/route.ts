@@ -7,30 +7,87 @@ import { rename, mkdir } from 'fs/promises';
 import path from 'path';
 
 const UPLOADS_ROOT = path.join(process.cwd(), 'uploads');
+const PUBLIC_IMOVEIS_ROOT = path.join(process.cwd(), 'public', 'imoveis');
 
-// Move uploads temporários (/api/imagens/temp/...) para a pasta definitiva do imóvel.
-// Nunca lança exceção — falha silenciosa mantém a URL original.
-async function moveTempUploadsToImovel(urls: string[], imovelId: number): Promise<string[]> {
+function sanitizeCodigo(codigo: string): string {
+  return codigo
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+// Normaliza URLs de mídia para /imoveis/<codigo>/<arquivo>.
+// Migra uploads antigos de /api/imagens/temp e /api/imagens/imovel-<id> quando possível.
+async function normalizeMediaUrls(urls: string[], codigo: string): Promise<string[]> {
+  const safeCodigo = sanitizeCodigo(codigo);
+  if (!safeCodigo) return urls;
+
   try {
-    const destDir = path.join(UPLOADS_ROOT, `imovel-${imovelId}`);
+    const destDir = path.join(PUBLIC_IMOVEIS_ROOT, safeCodigo);
     await mkdir(destDir, { recursive: true });
 
     return await Promise.all(urls.map(async (url) => {
-      const m = url.match(/^\/api\/imagens\/temp\/([a-zA-Z0-9._-]+)$/);
-      if (!m) return url; // já está no lugar certo
-      const filename = m[1];
-      const src  = path.join(UPLOADS_ROOT, 'temp', filename);
-      const dest = path.join(destDir, filename);
-      try {
-        await rename(src, dest);
-        return `/api/imagens/imovel-${imovelId}/${filename}`;
-      } catch {
-        return url;
+      const tempMatch = url.match(/^\/api\/imagens\/temp\/([a-zA-Z0-9._-]+)$/);
+      const legacyImovelMatch = url.match(/^\/api\/imagens\/imovel-(\d+)\/([a-zA-Z0-9._-]+)$/);
+      const publicMatch = url.match(/^\/imoveis\/([a-z0-9_-]+)\/([a-zA-Z0-9._-]+)$/);
+
+      if (tempMatch) {
+        const filename = tempMatch[1];
+        const src = path.join(UPLOADS_ROOT, 'temp', filename);
+        const dest = path.join(destDir, filename);
+        try {
+          await rename(src, dest);
+          return `/imoveis/${safeCodigo}/${filename}`;
+        } catch {
+          return url;
+        }
       }
+
+      if (legacyImovelMatch) {
+        const legacyId = legacyImovelMatch[1];
+        const filename = legacyImovelMatch[2];
+        const src = path.join(UPLOADS_ROOT, `imovel-${legacyId}`, filename);
+        const dest = path.join(destDir, filename);
+        try {
+          await rename(src, dest);
+          return `/imoveis/${safeCodigo}/${filename}`;
+        } catch {
+          return url;
+        }
+      }
+
+      if (publicMatch) {
+        const oldFolder = publicMatch[1];
+        const filename = publicMatch[2];
+        if (oldFolder === safeCodigo) return url;
+        const src = path.join(PUBLIC_IMOVEIS_ROOT, oldFolder, filename);
+        const dest = path.join(destDir, filename);
+        try {
+          await rename(src, dest);
+          return `/imoveis/${safeCodigo}/${filename}`;
+        } catch {
+          return url;
+        }
+      }
+
+      return url;
     }));
   } catch {
-    return urls; // se mkdir falhar, mantém URLs como estão
+    return urls;
   }
+}
+
+async function getNormalizedMedia(im: Imovel): Promise<{ images: string[]; videos: string[] }> {
+  const images = await normalizeMediaUrls(im.images, im.codigo);
+  const videos = await normalizeMediaUrls(im.videos ?? [], im.codigo);
+  return { images, videos };
+}
+
+function mediaChanged(next: string[], prev: string[]): boolean {
+  if (next.length !== prev.length) return true;
+  return next.some((u, i) => u !== prev[i]);
 }
 
 interface ImovelRow extends RowDataPacket {
@@ -140,12 +197,8 @@ export async function POST(req: NextRequest) {
          WHERE id=?`,
         [...values, im.id]
       );
-      // Move uploads temp para pasta do imóvel e atualiza URLs
-      const updatedImgs = await moveTempUploadsToImovel(im.images, im.id);
-      const updatedVids = await moveTempUploadsToImovel(im.videos ?? [], im.id);
-      const imagesChanged = updatedImgs.some((u, i) => u !== im.images[i]);
-      const videosChanged = updatedVids.some((u, i) => u !== (im.videos ?? [])[i]);
-      if (imagesChanged || videosChanged) {
+      const { images: updatedImgs, videos: updatedVids } = await getNormalizedMedia(im);
+      if (mediaChanged(updatedImgs, im.images) || mediaChanged(updatedVids, im.videos ?? [])) {
         await query('UPDATE imoveis SET images = ?, videos = ? WHERE id = ?', [
           JSON.stringify(updatedImgs),
           JSON.stringify(updatedVids),
@@ -164,12 +217,8 @@ export async function POST(req: NextRequest) {
            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         values
       );
-      // Move uploads temp para pasta do novo imóvel e atualiza URLs
-      const updatedImgs = await moveTempUploadsToImovel(im.images, result.insertId);
-      const updatedVids = await moveTempUploadsToImovel(im.videos ?? [], result.insertId);
-      const imagesChanged = updatedImgs.some((u, i) => u !== im.images[i]);
-      const videosChanged = updatedVids.some((u, i) => u !== (im.videos ?? [])[i]);
-      if (imagesChanged || videosChanged) {
+      const { images: updatedImgs, videos: updatedVids } = await getNormalizedMedia(im);
+      if (mediaChanged(updatedImgs, im.images) || mediaChanged(updatedVids, im.videos ?? [])) {
         await query('UPDATE imoveis SET images = ?, videos = ? WHERE id = ?', [
           JSON.stringify(updatedImgs),
           JSON.stringify(updatedVids),

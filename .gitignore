@@ -41,6 +41,7 @@ next-env.d.ts
 
 # Uploads (gerado em runtime, não vai para o git)
 uploads/
+public/
 
 # Turbopack
 .turbo

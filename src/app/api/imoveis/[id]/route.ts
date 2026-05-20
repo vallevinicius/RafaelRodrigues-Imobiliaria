@@ -2,9 +2,24 @@ import { NextRequest, NextResponse } from 'next/server';
 import { query, initDb } from '@/lib/db';
 import { checkAuth } from '@/lib/api-store';
 import { rm } from 'fs/promises';
+import type { RowDataPacket } from 'mysql2';
 import path from 'path';
 
 const UPLOADS_ROOT = path.join(process.cwd(), 'uploads');
+const PUBLIC_IMOVEIS_ROOT = path.join(process.cwd(), 'public', 'imoveis');
+
+function sanitizeCodigo(codigo: string): string {
+  return codigo
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+interface CodigoRow extends RowDataPacket {
+  codigo: string;
+}
 
 // DELETE /api/imoveis/[id]
 export async function DELETE(
@@ -18,9 +33,16 @@ export async function DELETE(
     await initDb();
     const imovelId = Number(params.id);
 
-    // 1. Deleta a pasta de imagens do imóvel no filesystem
-    const imovelDir = path.join(UPLOADS_ROOT, `imovel-${imovelId}`);
-    await rm(imovelDir, { recursive: true, force: true });
+    const rows = await query<CodigoRow[]>('SELECT codigo FROM imoveis WHERE id = ? LIMIT 1', [imovelId]);
+    const codigo = rows[0]?.codigo ? sanitizeCodigo(rows[0].codigo) : '';
+
+    // 1. Deleta a pasta de imagens do imóvel no filesystem (novo e legado)
+    if (codigo) {
+      const imovelDirByCodigo = path.join(PUBLIC_IMOVEIS_ROOT, codigo);
+      await rm(imovelDirByCodigo, { recursive: true, force: true });
+    }
+    const legacyImovelDir = path.join(UPLOADS_ROOT, `imovel-${imovelId}`);
+    await rm(legacyImovelDir, { recursive: true, force: true });
 
     // 2. Remove o imóvel do banco
     await query('DELETE FROM imoveis WHERE id = ?', [imovelId]);

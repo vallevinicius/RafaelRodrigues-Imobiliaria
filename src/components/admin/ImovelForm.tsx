@@ -44,7 +44,7 @@ const ATRIBUTOS_PADRAO: ImovelAtributo[] = [
 const BAIRROS = [
   'Itaúna', 'Nova Itaúna', 'Barreira', 'Bacaxá', 'Leigo', 'Porto da Roca', 'Centro de Saquarema',
   'Porto Novo', 'Gravata', 'Jardim', 'Barra Nova', 'Areial', 'Boqueirão',
-];
+].sort((a, b) => a.localeCompare(b, 'pt-BR'));
 
 const TIPO_PREFIXO: Record<ImovelTipo, string> = {
   apartamento: 'AP',
@@ -260,6 +260,7 @@ export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) 
     try {
       const fd = new FormData();
       fd.append('file', file);
+      fd.append('codigo', form.codigo);
       const res = await fetch('/api/upload', {
         method: 'POST',
         headers: { Authorization: `Bearer ${apiKey}` },
@@ -283,6 +284,7 @@ export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) 
     try {
       const fd = new FormData();
       fd.append('file', file);
+      fd.append('codigo', form.codigo);
       const res = await fetch('/api/upload', {
         method: 'POST',
         headers: { Authorization: `Bearer ${apiKey}` },

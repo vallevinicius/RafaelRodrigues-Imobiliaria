@@ -5,9 +5,19 @@ import { randomBytes } from 'crypto';
 import path from 'path';
 
 const UPLOADS_ROOT = path.join(process.cwd(), 'uploads');
+const PUBLIC_IMOVEIS_ROOT = path.join(process.cwd(), 'public', 'imoveis');
 
 const IMAGE_MAX_SIZE = 10 * 1024 * 1024;
 const VIDEO_MAX_SIZE = 100 * 1024 * 1024;
+
+function sanitizeCodigo(codigo: string): string {
+  return codigo
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
 
 export async function POST(req: NextRequest) {
   if (!checkAuth(req.headers.get('authorization'))) {
@@ -16,6 +26,8 @@ export async function POST(req: NextRequest) {
 
   const formData = await req.formData();
   const file = formData.get('file') as File | null;
+  const codigoRaw = formData.get('codigo');
+  const codigo = typeof codigoRaw === 'string' ? sanitizeCodigo(codigoRaw) : '';
 
   if (!file) {
     return NextResponse.json({ error: 'Nenhum arquivo enviado' }, { status: 400 });
@@ -41,10 +53,18 @@ export async function POST(req: NextRequest) {
   const ext = rawExt || (isVideo ? 'mp4' : 'jpg');
   const safeName = `${Date.now()}-${randomBytes(6).toString('hex')}.${ext}`;
 
+  const buffer = Buffer.from(await file.arrayBuffer());
+
+  // Para imóveis, grava diretamente em public/imoveis/<codigo>
+  if (codigo) {
+    const destDir = path.join(PUBLIC_IMOVEIS_ROOT, codigo);
+    await mkdir(destDir, { recursive: true });
+    await writeFile(path.join(destDir, safeName), buffer);
+    return NextResponse.json({ url: `/imoveis/${codigo}/${safeName}` });
+  }
+
   const tempDir = path.join(UPLOADS_ROOT, 'temp');
   await mkdir(tempDir, { recursive: true });
-
-  const buffer = Buffer.from(await file.arrayBuffer());
   await writeFile(path.join(tempDir, safeName), buffer);
 
   return NextResponse.json({ url: `/api/imagens/temp/${safeName}` });

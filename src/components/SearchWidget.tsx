@@ -19,19 +19,21 @@ const TIPOS_IMOVEL: { value: ImovelTipo | ""; label: string }[] = [
 
 const BAIRROS_SAQUAREMA = [
   "Todos os bairros",
-  "Itaúna",
-  "Nova Itaúna",
-  "Barreira",
-  "Bacaxá",
-  "Leigo",
-  "Porto da Roca",
-  "Centro de Saquarema",
-  "Porto Novo",
-  "Gravata",
-  "Jardim",
-  "Barra Nova",
-  "Areial",
-  "Boqueirão",
+  ...[
+    "Itaúna",
+    "Nova Itaúna",
+    "Barreira",
+    "Bacaxá",
+    "Leigo",
+    "Porto da Roca",
+    "Centro de Saquarema",
+    "Porto Novo",
+    "Gravata",
+    "Jardim",
+    "Barra Nova",
+    "Areial",
+    "Boqueirão",
+  ].sort((a, b) => a.localeCompare(b, "pt-BR")),
 ];
 
 export default function SearchWidget({ onSearch }: SearchWidgetProps) {

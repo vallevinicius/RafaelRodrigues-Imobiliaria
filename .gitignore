@@ -44,3 +44,4 @@ uploads/
 
 # Turbopack
 .turbo
+ecosystem.config.js

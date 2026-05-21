@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { BedDouble, Bath, Car, Maximize, ArrowRight, MapPin, Tag, Video, type LucideIcon, Wifi, Shield, Dumbbell, Trees, Waves, Flame, Zap, Droplets } from 'lucide-react';
+import { BedDouble, Bath, Car, Maximize, ArrowRight, MapPin, Tag, Video, ChevronLeft, ChevronRight, type LucideIcon, Wifi, Shield, Dumbbell, Trees, Waves, Flame, Zap, Droplets } from 'lucide-react';
 import type { Imovel } from '@/types';
 import { formatBRL, valorPorExtenso } from '@/lib/booking';
 
@@ -54,6 +54,14 @@ export default function ImovelCard({ imovel, onContato }: ImovelCardProps) {
   const tipoNegocioLabel = isVendaLocacao ? 'Venda e Locação' : isVenda ? 'Venda' : imovel.transacao === 'temporada' ? 'Temporada' : 'Locação';
   const firstVideo = imovel.videos?.find((url) => url.trim() !== '');
 
+  function prevImage() {
+    setImgIdx((i) => (i - 1 + imovel.images.length) % imovel.images.length);
+  }
+
+  function nextImage() {
+    setImgIdx((i) => (i + 1) % imovel.images.length);
+  }
+
   return (
     <article
       className="card group flex flex-col h-full cursor-pointer"
@@ -94,6 +102,35 @@ export default function ImovelCard({ imovel, onContato }: ImovelCardProps) {
               />
             ))}
           </div>
+        )}
+        {/* Setas de navegação no card */}
+        {imovel.images.length > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                prevImage();
+              }}
+              aria-label="Foto anterior"
+              className="absolute left-2 top-1/2 -translate-y-1/2 p-2 rounded-full text-white"
+              style={{ background: 'rgba(0, 0, 0, 0.55)', border: '1px solid rgba(255,255,255,0.2)' }}
+            >
+              <ChevronLeft size={16} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                nextImage();
+              }}
+              aria-label="Próxima foto"
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full text-white"
+              style={{ background: 'rgba(0, 0, 0, 0.55)', border: '1px solid rgba(255,255,255,0.2)' }}
+            >
+              <ChevronRight size={16} aria-hidden="true" />
+            </button>
+          </>
         )}
         {/* Badge de transação */}
         <div

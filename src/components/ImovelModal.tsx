@@ -253,13 +253,34 @@ export default function ImovelModal({ open, imovel, onClose }: ImovelModalProps)
     return () => { document.body.style.overflow = ""; };
   }, [open]);
 
-  // Fechar com Escape
+  // Fechar com Escape e navegar mídia com setas
   useEffect(() => {
     if (!open) return;
-    const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const mediaCount = [
+      ...(imovel?.images ?? []).filter((u) => u.trim() !== ""),
+      ...((imovel?.videos ?? []).filter((u) => u.trim() !== "")),
+    ].length;
+
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+        return;
+      }
+
+      if (mediaCount <= 1) return;
+
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        setImgIdx((i) => (i - 1 + mediaCount) % mediaCount);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        setImgIdx((i) => (i + 1) % mediaCount);
+      }
+    };
+
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [open, onClose]);
+  }, [open, onClose, imovel]);
 
   if (!open || !imovel) return null;
 

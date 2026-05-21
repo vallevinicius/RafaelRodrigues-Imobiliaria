@@ -234,8 +234,34 @@ export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) 
 
   function addImage() { update({ images: [...form.images, ''] }); }
 
-  function removeImage(idx: number) {
-    update({ images: form.images.filter((_, i) => i !== idx) });
+  async function deleteUploadedMedia(url: string) {
+    const trimmed = url.trim();
+    if (!trimmed || !trimmed.startsWith('/')) return;
+
+    try {
+      const res = await fetch('/api/upload', {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({ url: trimmed }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new Error(data?.error ?? 'Erro ao remover arquivo');
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Falha ao remover arquivo');
+    }
+  }
+
+  async function removeImage(idx: number) {
+    const removedUrl = form.images[idx] ?? '';
+    const nextImages = form.images.filter((_, i) => i !== idx);
+    update({ images: nextImages.length ? nextImages : [''] });
+    await deleteUploadedMedia(removedUrl);
   }
 
   function setVideo(idx: number, url: string) {
@@ -725,16 +751,14 @@ export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) 
                   }}
                 />
               </label>
-              {form.images.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => removeImage(i)}
-                  className="p-2 transition-colors hover:text-red-400"
-                  style={{ color: 'var(--color-text-muted)' }}
-                >
-                  <Trash2 size={14} />
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => { void removeImage(i); }}
+                className="p-2 transition-colors hover:text-red-400"
+                style={{ color: 'var(--color-text-muted)' }}
+              >
+                <Trash2 size={14} />
+              </button>
             </div>
           ))}
         </div>

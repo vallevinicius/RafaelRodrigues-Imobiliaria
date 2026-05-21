@@ -27,7 +27,7 @@ const CATEGORIAS = [
     label: "Temporada",
     sublabel: "Aluguel por temporada",
     img: "https://images.unsplash.com/photo-1582268611958-ebfd161ef9cf?auto=format&fit=crop&w=1200&q=80",
-    filter: { transacao: "temporada" } as ImovelSearchParams,
+    filter: { tipo: "temporada" } as ImovelSearchParams,
   },
   {
     label: "Terrenos",

@@ -2,7 +2,7 @@
 // Usa pool de conexões com padrão singleton para evitar
 // múltiplas conexões em dev (hot-reload do Next.js).
 
-import mysql from 'mysql2/promise';
+import mysql from "mysql2/promise";
 
 declare global {
   // eslint-disable-next-line no-var
@@ -11,24 +11,24 @@ declare global {
 
 function createPool(): mysql.Pool {
   return mysql.createPool({
-    host: process.env.DB_HOST ?? 'localhost',
-    port: Number(process.env.DB_PORT ?? 3306),
-    user: process.env.DB_USER ?? 'root',
-    password: process.env.DB_PASSWORD ?? '',
-    database: process.env.DB_NAME ?? 'imoveis_db',
+    host: process.env.DB_HOST ?? "",
+    port: Number(process.env.DB_PORT ?? ""),
+    user: process.env.DB_USER ?? "",
+    password: process.env.DB_PASSWORD ?? "",
+    database: process.env.DB_NAME ?? "",
     waitForConnections: true,
     connectionLimit: 10,
-    charset: 'utf8mb4',
+    charset: "utf8mb4",
   });
 }
 
 // Singleton: reutiliza o pool entre hot-reloads em desenvolvimento
 const pool: mysql.Pool =
-  process.env.NODE_ENV === 'development'
+  process.env.NODE_ENV === "development"
     ? (global._mysqlPool ??= createPool())
     : createPool();
 
-if (process.env.NODE_ENV === 'development') {
+if (process.env.NODE_ENV === "development") {
   global._mysqlPool = pool;
 }
 
@@ -36,13 +36,17 @@ if (process.env.NODE_ENV === 'development') {
 export async function query<T = mysql.RowDataPacket[]>(
   sql: string,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  params?: any[]
+  params?: any[],
 ): Promise<T> {
   const [rows] = await pool.execute(sql, params);
   return rows as T;
 }
 
-async function ensureColumn(table: string, column: string, definition: string): Promise<void> {
+async function ensureColumn(
+  table: string,
+  column: string,
+  definition: string,
+): Promise<void> {
   const [rows] = await pool.query<mysql.RowDataPacket[]>(
     `
       SELECT 1
@@ -52,11 +56,13 @@ async function ensureColumn(table: string, column: string, definition: string): 
         AND column_name = ?
       LIMIT 1
     `,
-    [table, column]
+    [table, column],
   );
 
   if (rows.length === 0) {
-    await pool.execute(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+    await pool.execute(
+      `ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`,
+    );
   }
 }
 
@@ -127,10 +133,10 @@ export async function initDb(): Promise<void> {
   `);
 
   // Migração segura e compatível com versões sem IF NOT EXISTS no ALTER TABLE
-  await ensureColumn('referencias', 'foto_url', 'VARCHAR(500) DEFAULT NULL');
-  await ensureColumn('contratos', 'logo_url', 'VARCHAR(500) DEFAULT NULL');
-  await ensureColumn('imoveis', 'videos', 'JSON DEFAULT NULL');
-  await ensureColumn('imoveis', 'preco_locacao', 'DECIMAL(14,2) DEFAULT NULL');
+  await ensureColumn("referencias", "foto_url", "VARCHAR(500) DEFAULT NULL");
+  await ensureColumn("contratos", "logo_url", "VARCHAR(500) DEFAULT NULL");
+  await ensureColumn("imoveis", "videos", "JSON DEFAULT NULL");
+  await ensureColumn("imoveis", "preco_locacao", "DECIMAL(14,2) DEFAULT NULL");
 }
 
 export default pool;

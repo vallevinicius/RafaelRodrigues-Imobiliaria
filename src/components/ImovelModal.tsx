@@ -71,6 +71,7 @@ const TIPO_LABEL: Record<string, string> = {
   cobertura: "Cobertura",
   terreno: "Terreno",
   comercial: "Comercial",
+  temporada: "Temporada",
 };
 
 // ── Spec item ─────────────────────────────────────────────
@@ -520,9 +521,6 @@ export default function ImovelModal({ open, imovel, onClose }: ImovelModalProps)
                   style={{ fontSize: "var(--text-xs)" }}
                 >
                   {TIPO_LABEL[imovel.tipo] ?? imovel.tipo}
-                </span>
-                <span className="text-[var(--color-text-faint)]" style={{ fontSize: "var(--text-xs)" }}>
-                  · Cód. {imovel.codigo}
                 </span>
               </div>
               <h2

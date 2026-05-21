@@ -68,16 +68,38 @@ export default function ImoveisSection({
               className="mt-4 text-[var(--color-text-muted)]"
               style={{ fontSize: "var(--text-sm)" }}
             >
-              {searchParams?.transacao === "venda"
-                ? "Imóveis à venda"
-                : searchParams?.transacao === "locacao"
-                ? "Imóveis para alugar"
-                : "Todos os imóveis"}
+              {imoveis.length === 0
+                ? "Nenhum imóvel encontrado"
+                : "Imóveis encontrados"}
+              {searchParams?.transacao &&
+                (searchParams.transacao === "venda"
+                  ? " à venda"
+                  : searchParams.transacao === "locacao"
+                    ? " para alugar"
+                    : searchParams.transacao === "temporada"
+                      ? " por Temporada"
+                      : "")}
+              {searchParams?.tipo &&
+                ` · ${
+                  searchParams.tipo === "apartamento"
+                    ? "Apartamentos"
+                    : searchParams.tipo === "casa"
+                      ? "Casas"
+                      : searchParams.tipo === "cobertura"
+                        ? "Coberturas"
+                        : searchParams.tipo === "terreno"
+                          ? "Terrenos"
+                          : searchParams.tipo === "comercial"
+                            ? "Comerciais"
+                            : searchParams.tipo === "temporada"
+                              ? "Temporada"
+                              : searchParams.tipo
+                }`}
               {searchParams?.localizacao
                 ? ` em "${searchParams.localizacao}"`
                 : ""}
               {searchParams?.dormitoriosMin
-                ? ` • ${searchParams.dormitoriosMin}+ dormitórios`
+                ? ` · ${searchParams.dormitoriosMin}+ dormitórios`
                 : ""}
             </p>
           )}
@@ -93,11 +115,26 @@ export default function ImoveisSection({
               >
                 <div
                   className="animate-pulse"
-                  style={{ aspectRatio: "4/3", background: "var(--color-surface-offset)" }}
+                  style={{
+                    aspectRatio: "4/3",
+                    background: "var(--color-surface-offset)",
+                  }}
                 />
                 <div className="p-5 space-y-3">
-                  <div className="h-5 rounded" style={{ background: "var(--color-surface-offset)", width: "70%" }} />
-                  <div className="h-4 rounded" style={{ background: "var(--color-surface-offset)", width: "100%" }} />
+                  <div
+                    className="h-5 rounded"
+                    style={{
+                      background: "var(--color-surface-offset)",
+                      width: "70%",
+                    }}
+                  />
+                  <div
+                    className="h-4 rounded"
+                    style={{
+                      background: "var(--color-surface-offset)",
+                      width: "100%",
+                    }}
+                  />
                 </div>
               </div>
             ))}
@@ -132,4 +169,3 @@ export default function ImoveisSection({
     </section>
   );
 }
-

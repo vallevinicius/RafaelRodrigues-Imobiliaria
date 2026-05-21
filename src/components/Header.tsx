@@ -1,16 +1,52 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Menu, X, Home } from "lucide-react";
 
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [hasData, setHasData] = useState({
+    imoveis: true,
+    contratos: false,
+    referencias: false,
+    servicos: true,
+  });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function checkData() {
+      try {
+        const [imoveisRes, contratosRes, referenciasRes] = await Promise.all([
+          fetch("/api/imoveis"),
+          fetch("/api/contratos"),
+          fetch("/api/referencias"),
+        ]);
+
+        const imoveis = await imoveisRes.json();
+        const contratos = await contratosRes.json();
+        const referencias = await referenciasRes.json();
+
+        setHasData({
+          imoveis: Array.isArray(imoveis) && imoveis.length > 0,
+          contratos: Array.isArray(contratos) && contratos.length > 0,
+          referencias: Array.isArray(referencias) && referencias.length > 0,
+          servicos: true,
+        });
+      } catch (error) {
+        console.error("Erro ao verificar dados:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    checkData();
+  }, []);
 
   const navLinks = [
     { label: "Início", href: "#hero" },
-    { label: "Imóveis", href: "#imoveis" },
-    { label: "Contratos", href: "#contratos" },
-    { label: "Referências", href: "#referencias" },
+    ...(hasData.imoveis ? [{ label: "Imóveis", href: "#imoveis" }] : []),
+    ...(hasData.contratos ? [{ label: "Contratos", href: "#contratos" }] : []),
+    ...(hasData.referencias ? [{ label: "Referências", href: "#referencias" }] : []),
     { label: "Serviços", href: "#servicos" },
     { label: "Contato", href: "#footer" },
   ];
@@ -56,13 +92,15 @@ export default function Header() {
           </nav>
 
           <div className="flex items-center gap-3">
-            <a
-              href="#imoveis"
-              className="hidden md:inline-flex h-10 px-5 items-center justify-center font-bold tracking-widest uppercase text-white bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] transition-colors"
-              style={{ fontSize: 'var(--text-xs)' }}
-            >
-              VER IMÓVEIS
-            </a>
+            {hasData.imoveis && (
+              <a
+                href="#imoveis"
+                className="hidden md:inline-flex h-10 px-5 items-center justify-center font-bold tracking-widest uppercase text-white bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] transition-colors"
+                style={{ fontSize: 'var(--text-xs)' }}
+              >
+                VER IMÓVEIS
+              </a>
+            )}
             <button
               type="button"
               className="md:hidden p-2 rounded-md text-white/90 hover:text-white hover:bg-white/10"
@@ -90,12 +128,14 @@ export default function Header() {
                 {link.label}
               </a>
             ))}
-            <a
-              href="#imoveis"
-              className="mt-2 h-11 inline-flex items-center justify-center rounded-md text-white font-semibold bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)]"
-            >
-              VER IMÓVEIS
-            </a>
+            {hasData.imoveis && (
+              <a
+                href="#imoveis"
+                className="mt-2 h-11 inline-flex items-center justify-center rounded-md text-white font-semibold bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)]"
+              >
+                VER IMÓVEIS
+              </a>
+            )}
           </nav>
         )}
       </div>

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkAuth } from '@/lib/api-store';
-import { writeFile, mkdir } from 'fs/promises';
+import { writeFile, mkdir, rm } from 'fs/promises';
 import { randomBytes } from 'crypto';
 import path from 'path';
 
@@ -17,6 +17,20 @@ function sanitizeCodigo(codigo: string): string {
     .replace(/[^a-z0-9_-]/g, '-')
     .replace(/-+/g, '-')
     .replace(/^-+|-+$/g, '');
+}
+
+function resolveLocalUploadPath(url: string): string | null {
+  const publicMatch = url.match(/^\/imoveis\/([a-z0-9_-]+)\/([a-zA-Z0-9._-]+)$/);
+  if (publicMatch) {
+    return path.join(PUBLIC_IMOVEIS_ROOT, publicMatch[1], publicMatch[2]);
+  }
+
+  const legacyMatch = url.match(/^\/api\/imagens\/(temp|imovel-\d+)\/([a-zA-Z0-9._-]+)$/);
+  if (legacyMatch) {
+    return path.join(UPLOADS_ROOT, legacyMatch[1], legacyMatch[2]);
+  }
+
+  return null;
 }
 
 export async function POST(req: NextRequest) {
@@ -68,5 +82,37 @@ export async function POST(req: NextRequest) {
   await writeFile(path.join(tempDir, safeName), buffer);
 
   return NextResponse.json({ url: `/api/imagens/temp/${safeName}` });
+}
+
+export async function DELETE(req: NextRequest) {
+  if (!checkAuth(req.headers.get('authorization'))) {
+    return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+  }
+
+  try {
+    const body = await req.json();
+    const rawUrl = typeof body?.url === 'string' ? body.url.trim() : '';
+
+    if (!rawUrl) {
+      return NextResponse.json({ error: 'URL do arquivo é obrigatória' }, { status: 400 });
+    }
+
+    const filePath = resolveLocalUploadPath(rawUrl);
+    if (!filePath) {
+      return NextResponse.json({ error: 'URL de arquivo inválida para exclusão' }, { status: 400 });
+    }
+
+    const normalized = path.normalize(filePath);
+    const allowedRoots = [PUBLIC_IMOVEIS_ROOT, UPLOADS_ROOT];
+    const isAllowed = allowedRoots.some((root) => normalized.startsWith(root + path.sep));
+    if (!isAllowed) {
+      return NextResponse.json({ error: 'Caminho inválido' }, { status: 400 });
+    }
+
+    await rm(normalized, { force: true });
+    return NextResponse.json({ ok: true });
+  } catch {
+    return NextResponse.json({ error: 'Erro ao remover arquivo' }, { status: 500 });
+  }
 }
 

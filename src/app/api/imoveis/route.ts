@@ -3,7 +3,7 @@ import { query, initDb } from '@/lib/db';
 import { checkAuth } from '@/lib/api-store';
 import type { Imovel } from '@/types';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2';
-import { rename, mkdir, readdir } from 'fs/promises';
+import { rename, mkdir, readdir, rm } from 'fs/promises';
 import path from 'path';
 
 const UPLOADS_ROOT = path.join(process.cwd(), 'uploads');
@@ -110,6 +110,43 @@ async function movePublicMediaFolder(oldCodigo: string, newCodigo: string): Prom
   }
 }
 
+async function syncPublicMediaFolder(codigo: string, keepUrls: string[]): Promise<void> {
+  const safeCodigo = sanitizeCodigo(codigo);
+  if (!safeCodigo) {
+    return;
+  }
+
+  const keepFiles = new Set(
+    keepUrls
+      .map((url) => {
+        const match = url.match(/^\/imoveis\/([a-z0-9_-]+)\/([a-zA-Z0-9._-]+)$/);
+        if (!match || match[1] !== safeCodigo) {
+          return null;
+        }
+        return match[2];
+      })
+      .filter((filename): filename is string => Boolean(filename))
+  );
+
+  try {
+    const dir = path.join(PUBLIC_IMOVEIS_ROOT, safeCodigo);
+    const entries = await readdir(dir, { withFileTypes: true });
+
+    await Promise.all(
+      entries
+        .filter((entry) => entry.isFile())
+        .map(async (entry) => {
+          if (keepFiles.has(entry.name)) {
+            return;
+          }
+          await rm(path.join(dir, entry.name), { force: true });
+        })
+    );
+  } catch {
+    // Ignora se a pasta ainda não existir.
+  }
+}
+
 // Normaliza URLs de mídia para /imoveis/<codigo>/<arquivo>.
 // Migra uploads antigos de /api/imagens/temp e /api/imagens/imovel-<id> quando possível.
 async function normalizeMediaUrls(urls: string[], codigo: string): Promise<string[]> {
@@ -173,16 +210,25 @@ async function normalizeMediaUrls(urls: string[], codigo: string): Promise<strin
 
 async function resolveMediaByCodigo(im: Pick<Imovel, 'codigo' | 'images' | 'videos'>): Promise<{ images: string[]; videos: string[] }> {
   const safeCodigo = sanitizeCodigo(im.codigo);
+  const normalizedImages = uniqueUrls(await normalizeMediaUrls(im.images ?? [], im.codigo));
   const normalizedVideos = await normalizeMediaUrls(im.videos ?? [], im.codigo);
   const publicMedia = await listMediaFromPublicFolder(im.codigo);
+  const hasPersistedMedia = normalizedImages.length > 0 || normalizedVideos.length > 0;
 
-  const images = publicMedia.images;
+  if (!hasPersistedMedia) {
+    return {
+      images: publicMedia.images,
+      videos: publicMedia.videos,
+    };
+  }
+
   const externalVideos = normalizedVideos.filter((url) => !isPublicImovelUrl(url, safeCodigo));
-  const videos = publicMedia.videos.length > 0
-    ? uniqueUrls([...publicMedia.videos, ...externalVideos])
-    : normalizedVideos;
+  const publicVideos = normalizedVideos.filter((url) => isPublicImovelUrl(url, safeCodigo));
 
-  return { images, videos };
+  return {
+    images: normalizedImages,
+    videos: uniqueUrls([...publicVideos, ...externalVideos]),
+  };
 }
 
 interface ImovelRow extends RowDataPacket {
@@ -240,7 +286,7 @@ function rowToImovel(row: ImovelRow): Imovel {
     bairro: row.bairro,
     cidade: row.cidade,
     estado: row.estado,
-    images: [],
+    images: safeParseStringArray(row.images),
     videos: safeParseStringArray(row.videos),
     atributos: safeParseAtributos(row.atributos),
     destaque: Boolean(row.destaque),
@@ -281,6 +327,10 @@ export async function POST(req: NextRequest) {
     await initDb();
     const im: Imovel = await req.json();
 
+    const normalizedImages = uniqueUrls(await normalizeMediaUrls(im.images ?? [], im.codigo));
+    const normalizedVideos = uniqueUrls(await normalizeMediaUrls(im.videos ?? [], im.codigo));
+    await syncPublicMediaFolder(im.codigo, [...normalizedImages, ...normalizedVideos]);
+
     const values = [
       im.codigo, im.titulo, im.descricao,
       im.tipo, im.transacao, im.preco, im.precoLocacao ?? null, im.precoNegociavel ? 1 : 0,
@@ -288,7 +338,7 @@ export async function POST(req: NextRequest) {
       im.dormitorios, im.suites, im.banheiros, im.vagas,
       im.areaTotal, im.areaConstruida ?? null,
       im.bairro, im.cidade, im.estado,
-      JSON.stringify([]), JSON.stringify(im.videos ?? []), JSON.stringify(im.atributos),
+      JSON.stringify(normalizedImages), JSON.stringify(normalizedVideos), JSON.stringify(im.atributos),
       im.destaque ? 1 : 0, im.disponivel ? 1 : 0, im.vendido ? 1 : 0,
     ];
 
@@ -313,9 +363,13 @@ export async function POST(req: NextRequest) {
          WHERE id=?`,
         [...values, im.id]
       );
-      const { videos: updatedVids } = await resolveMediaByCodigo(im);
+      const { images: updatedImgs, videos: updatedVids } = await resolveMediaByCodigo({
+        codigo: im.codigo,
+        images: normalizedImages,
+        videos: normalizedVideos,
+      });
       await query('UPDATE imoveis SET images = ?, videos = ? WHERE id = ?', [
-        JSON.stringify([]),
+        JSON.stringify(updatedImgs),
         JSON.stringify(updatedVids),
         im.id,
       ]);
@@ -331,9 +385,13 @@ export async function POST(req: NextRequest) {
            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         values
       );
-      const { videos: updatedVids } = await resolveMediaByCodigo(im);
+      const { images: updatedImgs, videos: updatedVids } = await resolveMediaByCodigo({
+        codigo: im.codigo,
+        images: normalizedImages,
+        videos: normalizedVideos,
+      });
       await query('UPDATE imoveis SET images = ?, videos = ? WHERE id = ?', [
-        JSON.stringify([]),
+        JSON.stringify(updatedImgs),
         JSON.stringify(updatedVids),
         result.insertId,
       ]);

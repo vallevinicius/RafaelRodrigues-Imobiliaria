@@ -27,7 +27,7 @@ const CATEGORIAS = [
     label: "Temporada",
     sublabel: "Aluguel por temporada",
     img: "https://images.unsplash.com/photo-1582268611958-ebfd161ef9cf?auto=format&fit=crop&w=1200&q=80",
-    filter: { transacao: "temporada" } as ImovelSearchParams,
+    filter: {} as ImovelSearchParams,
   },
   {
     label: "Terrenos",
@@ -47,7 +47,9 @@ interface CategoriasSectionProps {
   onFilter?: (params: ImovelSearchParams) => void;
 }
 
-export default function CategoriasSection({ onFilter }: CategoriasSectionProps) {
+export default function CategoriasSection({
+  onFilter,
+}: CategoriasSectionProps) {
   const [active, setActive] = useState<number | null>(null);
 
   return (
@@ -139,7 +141,10 @@ export default function CategoriasSection({ onFilter }: CategoriasSectionProps) 
                 {!isActive && (
                   <div
                     className="absolute inset-0 flex items-center justify-center"
-                    style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
+                    style={{
+                      writingMode: "vertical-rl",
+                      transform: "rotate(180deg)",
+                    }}
                   >
                     <span
                       className="text-white font-bold uppercase tracking-widest select-none"
@@ -159,13 +164,18 @@ export default function CategoriasSection({ onFilter }: CategoriasSectionProps) 
                   style={{
                     opacity: isActive ? 1 : 0,
                     transform: isActive ? "translateY(0)" : "translateY(12px)",
-                    transition: "opacity 0.35s ease 0.1s, transform 0.35s ease 0.1s",
+                    transition:
+                      "opacity 0.35s ease 0.1s, transform 0.35s ease 0.1s",
                     pointerEvents: isActive ? "auto" : "none",
                   }}
                 >
                   <p
                     className="text-white/70 mb-1"
-                    style={{ fontSize: "var(--text-xs)", letterSpacing: "0.1em", textTransform: "uppercase" }}
+                    style={{
+                      fontSize: "var(--text-xs)",
+                      letterSpacing: "0.1em",
+                      textTransform: "uppercase",
+                    }}
                   >
                     {cat.sublabel}
                   </p>

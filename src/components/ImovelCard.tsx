@@ -39,6 +39,7 @@ const TIPO_LABEL: Record<string, string> = {
   cobertura: 'Cobertura',
   terreno: 'Terreno',
   comercial: 'Comercial',
+  temporada: 'Temporada',
 };
 
 interface ImovelCardProps {
@@ -160,9 +161,6 @@ export default function ImovelCard({ imovel, onContato }: ImovelCardProps) {
         <div className="flex items-center justify-between mb-1">
           <span className="text-[var(--color-primary)] font-semibold" style={{ fontSize: 'var(--text-xs)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
             {TIPO_LABEL[imovel.tipo] ?? imovel.tipo}
-          </span>
-          <span className="text-[var(--color-text-faint)]" style={{ fontSize: 'var(--text-xs)' }}>
-            Cód. {imovel.codigo}
           </span>
         </div>
 

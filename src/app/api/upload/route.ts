@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { checkAuth } from "@/lib/api-store";
-import { writeFile, mkdir, rm } from "fs/promises";
+import { writeFile, mkdir, rm, readdir } from "fs/promises";
 import { randomBytes } from "crypto";
 import path from "path";
 
@@ -27,11 +27,11 @@ function resolveLocalUploadPath(url: string): string | null {
     return path.join(PUBLIC_IMOVEIS_ROOT, publicMatch[1], publicMatch[2]);
   }
 
-  const legacyMatch = url.match(
-    /^\/api\/imagens\/(temp|imovel-\d+)\/([a-zA-Z0-9._-]+)$/,
+  const apiMatch = url.match(
+    /^\/api\/imagens\/([a-zA-Z0-9_-]+)\/([a-zA-Z0-9._-]+)$/,
   );
-  if (legacyMatch) {
-    return path.join(UPLOADS_ROOT, legacyMatch[1], legacyMatch[2]);
+  if (apiMatch) {
+    return path.join(UPLOADS_ROOT, apiMatch[1], apiMatch[2]);
   }
 
   return null;
@@ -138,6 +138,21 @@ export async function DELETE(req: NextRequest) {
     }
 
     await rm(normalized, { force: true });
+
+    try {
+      const dirPath = path.dirname(normalized);
+
+      if (dirPath !== UPLOADS_ROOT && dirPath !== PUBLIC_IMOVEIS_ROOT) {
+        const filesInDir = await readdir(dirPath);
+
+        if (filesInDir.length === 0) {
+          await rm(dirPath, { recursive: true, force: true });
+        }
+      }
+    } catch (cleanupError) {
+      console.error("Aviso: Falha ao limpar diretório vazio:", cleanupError);
+    }
+
     return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json(

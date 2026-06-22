@@ -16,6 +16,8 @@ export default function ImoveisSection({
 }: ImoveisSectionProps) {
   const [imoveis, setImoveis] = useState<Imovel[]>([]);
   const [loading, setLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 9;
 
   useEffect(() => {
     setLoading(true);
@@ -30,6 +32,14 @@ export default function ImoveisSection({
     searchParams?.precoMax,
     searchParams?.destaque,
   ]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [imoveis]);
+
+  const totalPages = Math.ceil(imoveis.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const paginatedImoveis = imoveis.slice(startIndex, startIndex + itemsPerPage);
 
   const filtroAtivo =
     searchParams &&
@@ -155,15 +165,82 @@ export default function ImoveisSection({
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {imoveis.map((imovel) => (
-              <ImovelCard
-                key={imovel.id}
-                imovel={imovel}
-                onContato={onContato}
-              />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {paginatedImoveis.map((imovel) => (
+                <ImovelCard
+                  key={imovel.id}
+                  imovel={imovel}
+                  onContato={onContato}
+                />
+              ))}
+            </div>
+
+            {totalPages > 1 && (
+              <nav
+                className="mt-10 flex items-center justify-center gap-2"
+                aria-label="Paginação de imóveis"
+              >
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                  disabled={currentPage === 1}
+                  className="px-3 py-2 rounded-md text-sm border transition disabled:opacity-40 disabled:cursor-not-allowed"
+                  style={{
+                    borderColor: "var(--color-border)",
+                    color: "var(--color-text)",
+                    background: "var(--color-surface)",
+                  }}
+                >
+                  Anterior
+                </button>
+
+                {Array.from({ length: totalPages }, (_, index) => {
+                  const page = index + 1;
+                  const isActive = page === currentPage;
+
+                  return (
+                    <button
+                      key={`page-${page}`}
+                      type="button"
+                      onClick={() => setCurrentPage(page)}
+                      aria-current={isActive ? "page" : undefined}
+                      className="w-10 h-10 rounded-md text-sm border transition"
+                      style={{
+                        borderColor: isActive
+                          ? "var(--color-primary)"
+                          : "var(--color-border)",
+                        background: isActive
+                          ? "var(--color-primary)"
+                          : "var(--color-surface)",
+                        color: isActive
+                          ? "var(--color-primary-contrast)"
+                          : "var(--color-text)",
+                      }}
+                    >
+                      {page}
+                    </button>
+                  );
+                })}
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                  }
+                  disabled={currentPage === totalPages}
+                  className="px-3 py-2 rounded-md text-sm border transition disabled:opacity-40 disabled:cursor-not-allowed"
+                  style={{
+                    borderColor: "var(--color-border)",
+                    color: "var(--color-text)",
+                    background: "var(--color-surface)",
+                  }}
+                >
+                  Próxima
+                </button>
+              </nav>
+            )}
+          </>
         )}
       </div>
     </section>

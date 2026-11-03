@@ -1,9 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { BedDouble, Bath, Car, Maximize, ArrowRight, MapPin, Tag, Video, ChevronLeft, ChevronRight, type LucideIcon, Wifi, Shield, Dumbbell, Trees, Waves, Flame, Zap, Droplets } from 'lucide-react';
 import type { Imovel } from '@/types';
 import { formatBRL, valorPorExtenso } from '@/lib/booking';
+import { imovelHref } from '@/lib/imovel';
 
 const ICON_MAP: Record<string, LucideIcon> = {
   wifi: Wifi,
@@ -44,10 +46,9 @@ const TIPO_LABEL: Record<string, string> = {
 
 interface ImovelCardProps {
   imovel: Imovel;
-  onContato: (imovel: Imovel) => void;
 }
 
-export default function ImovelCard({ imovel, onContato }: ImovelCardProps) {
+export default function ImovelCard({ imovel }: ImovelCardProps) {
   const [imgIdx, setImgIdx] = useState(0);
   const isVenda = imovel.transacao === 'venda';
   const isVendaLocacao = imovel.transacao === 'venda_locacao';
@@ -64,14 +65,7 @@ export default function ImovelCard({ imovel, onContato }: ImovelCardProps) {
   }
 
   return (
-    <article
-      className="card group flex flex-col h-full cursor-pointer"
-      aria-label={`Ver detalhes: ${imovel.titulo}`}
-      onClick={() => onContato(imovel)}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onContato(imovel); }}
-    >
+    <article className="card group relative flex flex-col h-full">
       {/* Imagem */}
       <div className="relative overflow-hidden" style={{ aspectRatio: '4/3' }}>
         <img
@@ -88,12 +82,12 @@ export default function ImovelCard({ imovel, onContato }: ImovelCardProps) {
         />
         {/* Dots de navegação (clique sem propagar para o card) */}
         {imovel.images.length > 1 && (
-          <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1" onClick={(e) => e.stopPropagation()}>
+          <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-10 flex gap-1">
             {imovel.images.map((_, i) => (
               <button
                 type="button"
                 key={i}
-                onClick={(e) => { e.stopPropagation(); setImgIdx(i); }}
+                onClick={() => setImgIdx(i)}
                 aria-label={`Ver foto ${i + 1}`}
                 className="w-1.5 h-1.5 rounded-full transition-all"
                 style={{
@@ -109,24 +103,18 @@ export default function ImovelCard({ imovel, onContato }: ImovelCardProps) {
           <>
             <button
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                prevImage();
-              }}
+              onClick={prevImage}
               aria-label="Foto anterior"
-              className="absolute left-2 top-1/2 -translate-y-1/2 p-2 rounded-full text-white"
+              className="absolute left-2 top-1/2 -translate-y-1/2 z-10 p-2 rounded-full text-white"
               style={{ background: 'rgba(0, 0, 0, 0.55)', border: '1px solid rgba(255,255,255,0.2)' }}
             >
               <ChevronLeft size={16} aria-hidden="true" />
             </button>
             <button
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                nextImage();
-              }}
+              onClick={nextImage}
               aria-label="Próxima foto"
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full text-white"
+              className="absolute right-2 top-1/2 -translate-y-1/2 z-10 p-2 rounded-full text-white"
               style={{ background: 'rgba(0, 0, 0, 0.55)', border: '1px solid rgba(255,255,255,0.2)' }}
             >
               <ChevronRight size={16} aria-hidden="true" />
@@ -169,7 +157,12 @@ export default function ImovelCard({ imovel, onContato }: ImovelCardProps) {
           className="mb-2 text-[var(--color-text)]"
           style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-lg)', fontWeight: 600, lineHeight: 1.3 }}
         >
-          {imovel.titulo}
+          <Link
+            href={imovelHref(imovel.codigo)}
+            className="after:absolute after:inset-0 after:content-[''] hover:text-[var(--color-primary)] transition-colors"
+          >
+            {imovel.titulo}
+          </Link>
         </h3>
 
         {/* Localização */}
@@ -260,15 +253,14 @@ export default function ImovelCard({ imovel, onContato }: ImovelCardProps) {
               )}
             </div>
             <div className="flex items-center gap-2 w-full sm:w-auto">
-              <button
-                onClick={(e) => { e.stopPropagation(); onContato(imovel); }}
+              <span
                 className="btn btn-primary flex items-center justify-center gap-1.5 shrink-0 w-full sm:w-auto"
                 style={{ padding: '0.6rem 1.1rem', fontSize: 'var(--text-sm)' }}
-                aria-label={`Ver detalhes de ${imovel.titulo}`}
+                aria-hidden="true"
               >
                 {firstVideo ? 'Ver Fotos e Vídeo' : 'Ver Detalhes'}
-                <ArrowRight size={15} aria-hidden="true" />
-              </button>
+                <ArrowRight size={15} />
+              </span>
             </div>
           </div>
         </div>

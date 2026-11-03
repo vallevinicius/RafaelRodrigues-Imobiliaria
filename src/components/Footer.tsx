@@ -1,4 +1,5 @@
 import { Instagram, Mail, Phone, MapPin } from "lucide-react";
+import SecaoLink from "./SecaoLink";
 
 export default function Footer() {
   return (
@@ -40,19 +41,13 @@ export default function Footer() {
               style={{ fontSize: "var(--text-sm)" }}
             >
               <li>
-                <a href="#hero" className="hover:text-[var(--color-text)]">
-                  Início
-                </a>
+                <SecaoLink secao="hero" className="hover:text-[var(--color-text)]">Início</SecaoLink>
               </li>
               <li>
-                <a href="#imoveis" className="hover:text-[var(--color-text)]">
-                  Imóveis
-                </a>
+                <SecaoLink secao="imoveis" className="hover:text-[var(--color-text)]">Imóveis</SecaoLink>
               </li>
               <li>
-                <a href="#servicos" className="hover:text-[var(--color-text)]">
-                  Serviços
-                </a>
+                <SecaoLink secao="servicos" className="hover:text-[var(--color-text)]">Serviços</SecaoLink>
               </li>
             </ul>
           </div>
@@ -114,12 +109,6 @@ export default function Footer() {
             direitos reservados.
           </div>
           <a
-            href="#"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="opacity-70 hover:opacity-100 transition-opacity"
-          >
-            <a
               href="https://totalsoftware.com.br/"
               target="_blank"
               rel="noopener noreferrer"
@@ -137,7 +126,6 @@ export default function Footer() {
                 className="h-5 w-auto"
               />
             </a>
-          </a>
         </section>
       </div>
     </footer>

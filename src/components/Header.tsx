@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Menu, X, Home } from "lucide-react";
+import SecaoLink from "./SecaoLink";
 
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -43,20 +44,20 @@ export default function Header() {
   }, []);
 
   const navLinks = [
-    { label: "Início", href: "#hero" },
-    ...(hasData.imoveis ? [{ label: "Imóveis", href: "#imoveis" }] : []),
-    ...(hasData.contratos ? [{ label: "Contratos", href: "#contratos" }] : []),
-    ...(hasData.referencias ? [{ label: "Referências", href: "#referencias" }] : []),
-    { label: "Serviços", href: "#servicos" },
-    { label: "Contato", href: "#footer" },
+    { label: "Início", secao: "hero" },
+    ...(hasData.imoveis ? [{ label: "Imóveis", secao: "imoveis" }] : []),
+    ...(hasData.contratos ? [{ label: "Contratos", secao: "contratos" }] : []),
+    ...(hasData.referencias ? [{ label: "Referências", secao: "referencias" }] : []),
+    { label: "Serviços", secao: "servicos" },
+    { label: "Contato", secao: "footer" },
   ];
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 border-b border-white/8 bg-[#161616]/90 backdrop-blur-md">
       <div className="container-wide">
         <div className="flex items-center justify-between h-20">
-          <a
-            href="#hero"
+          <SecaoLink
+            secao="hero"
             className="flex items-center gap-2 group"
             aria-label="Rafael Rodrigues Imóveis"
           >
@@ -73,33 +74,33 @@ export default function Header() {
                 Saquarema • RJ
               </p>
             </div>
-          </a>
+          </SecaoLink>
 
           <nav
             className="hidden md:flex items-center gap-7"
             aria-label="Navegação principal"
           >
             {navLinks.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
+              <SecaoLink
+                key={link.secao}
+                secao={link.secao}
                 className="text-white/80 hover:text-white transition-colors"
                 style={{ fontSize: "var(--text-sm)", fontWeight: 500 }}
               >
                 {link.label}
-              </a>
+              </SecaoLink>
             ))}
           </nav>
 
           <div className="flex items-center gap-3">
             {hasData.imoveis && (
-              <a
-                href="#imoveis"
+              <SecaoLink
+                secao="imoveis"
                 className="hidden md:inline-flex h-10 px-5 items-center justify-center font-bold tracking-widest uppercase text-white bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] transition-colors"
                 style={{ fontSize: 'var(--text-xs)' }}
               >
                 VER IMÓVEIS
-              </a>
+              </SecaoLink>
             )}
             <button
               type="button"
@@ -119,22 +120,22 @@ export default function Header() {
             aria-label="Menu mobile"
           >
             {navLinks.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
+              <SecaoLink
+                key={link.secao}
+                secao={link.secao}
                 className="px-2 py-3 text-white/80 hover:text-white hover:bg-white/10 rounded-md"
                 onClick={() => setMenuOpen(false)}
               >
                 {link.label}
-              </a>
+              </SecaoLink>
             ))}
             {hasData.imoveis && (
-              <a
-                href="#imoveis"
+              <SecaoLink
+                secao="imoveis"
                 className="mt-2 h-11 inline-flex items-center justify-center rounded-md text-white font-semibold bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)]"
               >
                 VER IMÓVEIS
-              </a>
+              </SecaoLink>
             )}
           </nav>
         )}

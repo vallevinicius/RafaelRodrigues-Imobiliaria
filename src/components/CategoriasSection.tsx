@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import type { ImovelSearchParams } from "@/types";
+import SecaoLink from "./SecaoLink";
 
 const CATEGORIAS = [
   {
@@ -93,9 +94,9 @@ export default function CategoriasSection({
           const isInactive = active !== null && !isActive;
 
           return (
-            <a
+            <SecaoLink
               key={cat.label}
-              href="#imoveis"
+              secao="imoveis"
               aria-label={cat.label}
               className="relative overflow-hidden cursor-pointer flex items-end"
               style={{
@@ -199,7 +200,7 @@ export default function CategoriasSection({
                   </span>
                 </div>
               </div>
-            </a>
+            </SecaoLink>
           );
         })}
       </div>

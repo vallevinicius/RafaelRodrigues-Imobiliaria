@@ -7,13 +7,9 @@ import type { ImovelSearchParams, Imovel } from "@/types";
 
 interface ImoveisSectionProps {
   searchParams?: ImovelSearchParams;
-  onContato: (imovel: Imovel) => void;
 }
 
-export default function ImoveisSection({
-  searchParams,
-  onContato,
-}: ImoveisSectionProps) {
+export default function ImoveisSection({ searchParams }: ImoveisSectionProps) {
   const [imoveis, setImoveis] = useState<Imovel[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
@@ -168,11 +164,7 @@ export default function ImoveisSection({
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {paginatedImoveis.map((imovel) => (
-                <ImovelCard
-                  key={imovel.id}
-                  imovel={imovel}
-                  onContato={onContato}
-                />
+                <ImovelCard key={imovel.id} imovel={imovel} />
               ))}
             </div>
 

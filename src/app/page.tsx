@@ -13,7 +13,7 @@ import Footer from "@/components/Footer";
 import CheckoutModal from "@/components/ImovelModal";
 import type { ImovelSearchParams, Imovel } from "@/types";
 
-const WHATSAPP_NUMBER = "5521999999999"; // ← troque pelo número do Rafael (com DDI+DDD)
+const WHATSAPP_NUMBER = "5522988253718";
 const WHATSAPP_MSG    = encodeURIComponent("Olá! Vim pelo site e gostaria de saber mais sobre os imóveis.");
 
 export default function LandingPage() {

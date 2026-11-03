@@ -41,7 +41,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return { title: "Imóvel não encontrado | Rafael Rodrigues Imóveis", robots: { index: false } };
   }
 
-  const titulo = `${imovel.titulo} — ${imovel.bairro}, ${imovel.cidade}/${imovel.estado}`;
+  const titulo = `${imovel.titulo} | ${imovel.bairro}, ${imovel.cidade}/${imovel.estado}`;
   const descricao = resumo(imovel.descricao);
   const foto = imovel.images.find((u) => u.trim() !== "");
   const url = imovelHref(imovel.codigo);

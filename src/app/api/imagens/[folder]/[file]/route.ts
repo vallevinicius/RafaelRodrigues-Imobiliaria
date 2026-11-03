@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readFile } from "fs/promises";
+import { stat } from "fs/promises";
+import { createReadStream } from "fs";
+import { Readable } from "stream";
 import path from "path";
 
 const UPLOADS_ROOT = path.join(process.cwd(), "uploads");
@@ -48,15 +50,42 @@ export async function GET(
   }
 
   try {
-    const data = await readFile(filePath);
+    const info = await stat(filePath);
+    if (!info.isFile()) return new NextResponse("Not found", { status: 404 });
+
     const ext = file.split(".").pop()?.toLowerCase() ?? "";
     const contentType = MIME[ext] ?? "application/octet-stream";
+    const baseHeaders = {
+      "Content-Type": contentType,
+      "Accept-Ranges": "bytes",
+      "Cache-Control": "public, max-age=31536000, immutable",
+    };
 
-    return new NextResponse(data, {
-      headers: {
-        "Content-Type": contentType,
-        "Cache-Control": "public, max-age=31536000, immutable",
-      },
+    // Vídeos: suporta Range (avançar/voltar sem baixar tudo) e envia por stream.
+    const range = _req.headers.get("range");
+    const m = range ? /^bytes=(\d*)-(\d*)$/.exec(range.trim()) : null;
+    if (m && (m[1] || m[2])) {
+      let start = m[1] ? Number(m[1]) : info.size - Number(m[2]);
+      let end = m[1] && m[2] ? Number(m[2]) : info.size - 1;
+      if (start < 0) start = 0;
+      if (end >= info.size) end = info.size - 1;
+      if (start >= info.size || start > end) {
+        return new NextResponse(null, { status: 416, headers: { "Content-Range": `bytes */${info.size}` } });
+      }
+      const stream = createReadStream(filePath, { start, end });
+      return new NextResponse(Readable.toWeb(stream) as ReadableStream, {
+        status: 206,
+        headers: {
+          ...baseHeaders,
+          "Content-Range": `bytes ${start}-${end}/${info.size}`,
+          "Content-Length": String(end - start + 1),
+        },
+      });
+    }
+
+    const stream = createReadStream(filePath);
+    return new NextResponse(Readable.toWeb(stream) as ReadableStream, {
+      headers: { ...baseHeaders, "Content-Length": String(info.size) },
     });
   } catch {
     return new NextResponse("Not found", { status: 404 });

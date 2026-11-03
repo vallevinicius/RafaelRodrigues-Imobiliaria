@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://rafaelrodriguesimoveis.com"),
-  title: "Rafael Rodrigues Imóveis — Venda e Locação em Saquarema",
+  title: "Rafael Rodrigues Imóveis | Venda e Locação em Saquarema",
   description:
     "Encontre o imóvel dos seus sonhos em Saquarema e região. Apartamentos, casas, coberturas e terrenos para compra, venda e locação com atendimento personalizado.",
   keywords: [
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     apple: "/brand/apple-touch-icon.png",
   },
   openGraph: {
-    title: "Rafael Rodrigues Imóveis — Venda e Locação em Saquarema",
+    title: "Rafael Rodrigues Imóveis | Venda e Locação em Saquarema",
     description: "Seu próximo imóvel está aqui. Fale com um corretor agora.",
     type: "website",
     locale: "pt_BR",
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
         url: "/brand/og-image.png",
         width: 1200,
         height: 630,
-        alt: "Rafael Rodrigues — Corretor de Imóveis",
+        alt: "Rafael Rodrigues | Corretor de Imóveis",
       },
     ],
   },

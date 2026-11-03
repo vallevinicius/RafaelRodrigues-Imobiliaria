@@ -132,6 +132,19 @@ export async function initDb(): Promise<void> {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
   `);
 
+  await pool.execute(`
+    CREATE TABLE IF NOT EXISTS lancamentos (
+      id         INT          NOT NULL AUTO_INCREMENT PRIMARY KEY,
+      titulo     VARCHAR(150) NOT NULL,
+      descricao  VARCHAR(300) DEFAULT NULL,
+      video_url  VARCHAR(500) NOT NULL,
+      ordem      TINYINT      NOT NULL,
+      ativo      TINYINT(1)   NOT NULL DEFAULT 1,
+      criado_em  TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY uq_lancamentos_ordem (ordem)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `);
+
   // Migração segura e compatível com versões sem IF NOT EXISTS no ALTER TABLE
   await ensureColumn("referencias", "foto_url", "VARCHAR(500) DEFAULT NULL");
   await ensureColumn("contratos", "logo_url", "VARCHAR(500) DEFAULT NULL");

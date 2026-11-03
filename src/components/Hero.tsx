@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import SearchWidget from "./SearchWidget";
 import type { ImovelSearchParams, Imovel } from "@/types";
+import SecaoLink from "./SecaoLink";
 
 const FALLBACK = "https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=2100&q=80";
 
@@ -87,13 +88,13 @@ export default function Hero({ onSearch }: HeroProps) {
           </p>
 
           <div className="mt-8 flex flex-wrap gap-4">
-            <a
-              href="#imoveis"
+            <SecaoLink
+              secao="imoveis"
               className="inline-flex h-13 px-8 items-center justify-center text-white font-bold tracking-widest uppercase bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] transition-colors"
               style={{ fontSize: "var(--text-sm)" }}
             >
               Ver Imóveis
-            </a>
+            </SecaoLink>
             <a
               href="https://wa.me/554840028922?text=Ol%C3%A1!%20Gostaria%20de%20falar%20com%20um%20corretor%20sobre%20im%C3%B3veis%20dispon%C3%ADveis."
               target="_blank"

@@ -465,7 +465,7 @@ export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) 
             className="font-bold uppercase tracking-widest text-white"
             style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-sm)' }}
           >
-            {isEditing ? `Editar — ${form.codigo}` : 'Novo Imóvel'}
+            {isEditing ? `Editar | ${form.codigo}` : 'Novo Imóvel'}
           </h1>
         </div>
         <button
@@ -951,9 +951,9 @@ export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) 
                 });
               }}
             >
-              <option value="disponivel">✅ Disponível — visível no site</option>
+              <option value="disponivel">✅ Disponível | visível no site</option>
               <option value="vendido">🏷️ Vendido / Locado</option>
-              <option value="inativo">🚫 Inativo — oculto no site</option>
+              <option value="inativo">🚫 Inativo | oculto no site</option>
             </select>
           </div>
         </div>

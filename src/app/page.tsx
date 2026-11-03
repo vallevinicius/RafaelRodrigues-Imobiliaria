@@ -4,6 +4,7 @@ import { useState } from "react";
 import Header from "@/components/Header";
 import Hero from "@/components/Hero";
 import CategoriasSection from "@/components/CategoriasSection";
+import LancamentosSection from "@/components/LancamentosSection";
 import ImoveisSection from "@/components/ImoveisSection";
 import ServicosSection from "@/components/ServicosSection";
 import ContratosSection from "@/components/ContratosSection";
@@ -22,6 +23,7 @@ export default function LandingPage() {
     <main className="bg-[var(--color-bg)] text-[var(--color-text)]">
       <Header />
       <Hero onSearch={setSearchParams} />
+      <LancamentosSection />
       <CategoriasSection onFilter={setSearchParams} />
       <ImoveisSection searchParams={searchParams} />
       <ContratosSection />

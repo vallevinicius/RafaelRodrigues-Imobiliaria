@@ -10,6 +10,7 @@ import { fetchImoveisApi, removeImovelApi } from '@/lib/imoveis-store';
 import ImovelForm from './ImovelForm';
 import ReferenciasList from './ReferenciasList';
 import ContratosList from './ContratosList';
+import LancamentosList from './LancamentosList';
 import type { Imovel } from '@/types';
 import { formatBRL } from '@/lib/booking';
 
@@ -29,7 +30,7 @@ const TIPO_LABEL: Record<string, string> = {
 export default function AdminDashboard({ apiKey, onLogout }: Props) {
   const [imoveis, setImoveis] = useState<Imovel[]>([]);
   const [view, setView] = useState<'list' | 'form'>('list');
-  const [tab, setTab] = useState<'imoveis' | 'referencias' | 'contratos'>('imoveis');
+  const [tab, setTab] = useState<'imoveis' | 'lancamentos' | 'referencias' | 'contratos'>('imoveis');
   const [editing, setEditing] = useState<Imovel | null>(null);
   const [filter, setFilter] = useState('');
   const [confirmDelete, setConfirmDelete] = useState<Imovel | null>(null);
@@ -197,6 +198,7 @@ export default function AdminDashboard({ apiKey, onLogout }: Props) {
         <div className="flex gap-0" style={{ borderBottom: '1px solid var(--color-border)' }}>
           {([
             { key: 'imoveis', label: 'Imóveis' },
+            { key: 'lancamentos', label: 'Lançamentos' },
             { key: 'referencias', label: 'Referências' },
             { key: 'contratos', label: 'Contratos Ativos' },
           ] as const).map(({ key, label }) => (
@@ -216,6 +218,7 @@ export default function AdminDashboard({ apiKey, onLogout }: Props) {
           ))}
         </div>
 
+        {tab === 'lancamentos' && <LancamentosList apiKey={apiKey} />}
         {tab === 'referencias' && <ReferenciasList apiKey={apiKey} />}
         {tab === 'contratos' && <ContratosList apiKey={apiKey} />}
 

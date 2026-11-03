@@ -44,7 +44,7 @@ export function precoLabel(transacao: Imovel['transacao']): string {
 }
 
 export function buildWhatsAppUrl(imovel: Pick<Imovel, 'titulo' | 'codigo' | 'bairro' | 'cidade' | 'estado'>): string {
-  const msg = `Olá! Tenho interesse no imóvel *${imovel.titulo}* (Cód. ${imovel.codigo}) — ${imovel.bairro}, ${imovel.cidade}/${imovel.estado}. Poderia me dar mais informações?`;
+  const msg = `Olá! Tenho interesse no imóvel *${imovel.titulo}* (Cód. ${imovel.codigo}) | ${imovel.bairro}, ${imovel.cidade}/${imovel.estado}. Poderia me dar mais informações?`;
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
 }
 

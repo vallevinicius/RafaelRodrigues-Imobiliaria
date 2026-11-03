@@ -8,6 +8,7 @@ export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [hasData, setHasData] = useState({
     imoveis: true,
+    lancamentos: false,
     contratos: false,
     referencias: false,
     servicos: true,
@@ -17,18 +18,21 @@ export default function Header() {
   useEffect(() => {
     async function checkData() {
       try {
-        const [imoveisRes, contratosRes, referenciasRes] = await Promise.all([
+        const [imoveisRes, contratosRes, referenciasRes, lancamentosRes] = await Promise.all([
           fetch("/api/imoveis"),
           fetch("/api/contratos"),
           fetch("/api/referencias"),
+          fetch("/api/lancamentos"),
         ]);
 
         const imoveis = await imoveisRes.json();
         const contratos = await contratosRes.json();
         const referencias = await referenciasRes.json();
+        const lancamentos = await lancamentosRes.json();
 
         setHasData({
           imoveis: Array.isArray(imoveis) && imoveis.length > 0,
+          lancamentos: Array.isArray(lancamentos) && lancamentos.length > 0,
           contratos: Array.isArray(contratos) && contratos.length > 0,
           referencias: Array.isArray(referencias) && referencias.length > 0,
           servicos: true,
@@ -45,6 +49,7 @@ export default function Header() {
 
   const navLinks = [
     { label: "Início", secao: "hero" },
+    ...(hasData.lancamentos ? [{ label: "Lançamentos", secao: "lancamentos" }] : []),
     ...(hasData.imoveis ? [{ label: "Imóveis", secao: "imoveis" }] : []),
     ...(hasData.contratos ? [{ label: "Contratos", secao: "contratos" }] : []),
     ...(hasData.referencias ? [{ label: "Referências", secao: "referencias" }] : []),

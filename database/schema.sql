@@ -49,3 +49,15 @@ CREATE TABLE IF NOT EXISTS imoveis (
   criado_em        TIMESTAMP     DEFAULT CURRENT_TIMESTAMP,
   atualizado_em    TIMESTAMP     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Seção "Lançamentos" da home: até 4 vídeos, uma posição (ordem) cada.
+CREATE TABLE IF NOT EXISTS lancamentos (
+  id         INT          NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  titulo     VARCHAR(150) NOT NULL,
+  descricao  VARCHAR(300) DEFAULT NULL,
+  video_url  VARCHAR(500) NOT NULL,
+  ordem      TINYINT      NOT NULL,
+  ativo      TINYINT(1)   NOT NULL DEFAULT 1,
+  criado_em  TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_lancamentos_ordem (ordem)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

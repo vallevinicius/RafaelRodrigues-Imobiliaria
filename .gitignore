@@ -1,47 +1,67 @@
-# Dependencies
-node_modules/
-.pnp
+# compiled output
+/dist
+/node_modules
+/.pnp
 .pnp.js
 
-# Build output
-.next/
-out/
-build/
-dist/
-
-# Environment variables
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-
-# Debug logs
+# Logs
+logs
+*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+lerna-debug.log*
 .pnpm-debug.log*
 
-# OS files
+# OS
 .DS_Store
-Thumbs.db
-
-# IDE
-.vscode/
-.idea/
 *.swp
-*.swo
 
-# TypeScript
-*.tsbuildinfo
-next-env.d.ts
+# Tests
+/coverage
+/.nyc_output
 
-# Vercel
-.vercel
+# IDEs and Editors
+/.idea
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
 
-# Uploads (gerado em runtime, não vai para o git)
-uploads/
+# IDE - VSCode
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
 
-# Turbopack
-.turbo
-ecosystem.config.js
+# nestjs
+.nest
+
+# env files
+.env
+.env.test
+.env.production
+.env.local
+
+# prisma
+/prisma/contract.d.ts
+/prisma/contract.json
+
+# Agents
+.agents/scratch
+.claude/
+.cursor/
+.devin/
+
+# Build caching
+tsconfig.build.tsbuildinfo
+
+# Uploads
+/uploads
+!/uploads/.gitkeep
+
+# Documentos sensíveis de verificação (CNPJ/contrato social) — nunca commitar, nunca servir publicamente.
+/private-uploads

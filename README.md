@@ -104,4 +104,4 @@ scripts/                  # Script que inicia o Next lendo PORT do .env
 
 ## Desenvolvido por
 
-[Total Software](https://github.com/viniciusvalledev)
+[Total Software](https://github.com/vallevinicius)

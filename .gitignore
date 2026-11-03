@@ -65,3 +65,9 @@ tsconfig.build.tsbuildinfo
 
 # Documentos sensíveis de verificação (CNPJ/contrato social) — nunca commitar, nunca servir publicamente.
 /private-uploads
+
+# Next.js (cache/saída de build — gerados automaticamente)
+/.next/
+/out/
+next-env.d.ts
+*.tsbuildinfo

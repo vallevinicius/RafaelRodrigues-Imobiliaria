@@ -61,9 +61,9 @@ export default function Header() {
             aria-label="Rafael Rodrigues Imóveis"
           >
             <img 
-              src="/logo_rafa.jpeg" 
+              src="/brand/simbolo-dark.svg"
               alt="Logo Rafael Rodrigues Imóveis"
-              className="h-10 w-auto rounded-md object-cover"
+              className="h-11 w-auto"
             />
             <div>
               <p className="leading-none font-bold text-white group-hover:text-[var(--color-primary)] transition-colors" style={{ letterSpacing: '0.04em' }}>

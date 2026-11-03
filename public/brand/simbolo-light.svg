@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 215" width="260" height="215" role="img" aria-label="Rafael Rodrigues Corretor de Imóveis">
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M26 196 Q127 62 232 196" stroke="#f2620a" stroke-width="12"/>
+    <path d="M112 196 V58 L134 32 H162 V196" stroke="#161616" stroke-width="11"/>
+    <rect x="130" y="72" width="18" height="54" rx="4" stroke="#161616" stroke-width="9"/>
+    <path d="M60 192 C42 152 66 124 58 96" stroke="#161616" stroke-width="10"/>
+    <path d="M58 96 C42 76 18 84 10 108" stroke="#161616" stroke-width="9"/>
+    <path d="M58 96 C50 72 70 56 92 66" stroke="#161616" stroke-width="9"/>
+    <path d="M58 96 C68 80 88 82 96 98" stroke="#161616" stroke-width="9"/>
+  </g></svg>

@@ -62,15 +62,26 @@ function LogoUpload({
   const [uploadErr, setUploadErr] = useState("");
 
   async function handleFile(f: File) {
+    if (!f.type.startsWith("image/")) {
+      setUploadErr("Envie um arquivo de imagem válido.");
+      return;
+    }
+    if (f.size > 10 * 1024 * 1024) {
+      setUploadErr("Imagem muito grande (máximo 10MB).");
+      return;
+    }
     setUploading(true);
     setUploadErr("");
     const fd = new FormData();
     fd.append("file", f);
     try {
       const r = await fetch("/api/upload", { method: "POST", headers: { authorization: authHeader }, body: fd });
-      const data = await r.json();
-      if (!r.ok) throw new Error(data.error ?? "Erro");
-      onChange(data.url);
+      const data = await r.json().catch(() => null);
+      if (!r.ok) {
+        if (r.status === 413) throw new Error("Arquivo muito grande para o servidor");
+        throw new Error(data?.error ?? "Erro ao enviar arquivo");
+      }
+      if (data?.url) onChange(data.url);
     } catch (e: unknown) {
       setUploadErr(e instanceof Error ? e.message : "Erro no upload");
     } finally {

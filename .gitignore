@@ -71,3 +71,7 @@ tsconfig.build.tsbuildinfo
 /out/
 next-env.d.ts
 *.tsbuildinfo
+
+# PM2 config
+ecosystem.config.js
+

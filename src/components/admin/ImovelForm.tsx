@@ -282,6 +282,17 @@ export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) 
   const [uploadingVideoIdx, setUploadingVideoIdx] = useState<number | null>(null);
 
   async function handleFileUpload(idx: number, file: File) {
+    if (!file.type.startsWith('image/')) {
+      setErrorMsg('O arquivo selecionado não é uma imagem válida.');
+      return;
+    }
+    const MAX_IMAGE_MB = 10;
+    if (file.size > MAX_IMAGE_MB * 1024 * 1024) {
+      const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
+      setErrorMsg(`A imagem é muito grande (${sizeMB} MB). O limite máximo permitido é de ${MAX_IMAGE_MB} MB.`);
+      return;
+    }
+
     setUploadingImageIdx(idx);
     try {
       const fd = new FormData();
@@ -292,13 +303,16 @@ export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) 
         headers: { Authorization: `Bearer ${apiKey}` },
         body: fd,
       });
-      const data = await res.json();
-      if (res.ok) {
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.url) {
         setImage(idx, data.url);
+      } else if (res.status === 413) {
+        setErrorMsg('Arquivo muito grande para o servidor.');
       } else {
         setErrorMsg(data?.error ?? 'Erro ao enviar imagem');
       }
-    } catch {
+    } catch (err) {
+      console.error('Erro ao enviar imagem:', err);
       setErrorMsg('Falha de conexão ao enviar imagem');
     } finally {
       setUploadingImageIdx(null);
@@ -306,6 +320,17 @@ export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) 
   }
 
   async function handleVideoUpload(idx: number, file: File) {
+    if (!file.type.startsWith('video/')) {
+      setErrorMsg('O arquivo selecionado não é um vídeo válido.');
+      return;
+    }
+    const MAX_VIDEO_MB = 100;
+    if (file.size > MAX_VIDEO_MB * 1024 * 1024) {
+      const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
+      setErrorMsg(`O vídeo é muito grande (${sizeMB} MB). O limite máximo permitido é de ${MAX_VIDEO_MB} MB.`);
+      return;
+    }
+
     setUploadingVideoIdx(idx);
     try {
       const fd = new FormData();
@@ -316,13 +341,16 @@ export default function ImovelForm({ imovel, apiKey, onSave, onCancel }: Props) 
         headers: { Authorization: `Bearer ${apiKey}` },
         body: fd,
       });
-      const data = await res.json();
-      if (res.ok) {
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.url) {
         setVideo(idx, data.url);
+      } else if (res.status === 413) {
+        setErrorMsg('Arquivo muito grande para o servidor.');
       } else {
         setErrorMsg(data?.error ?? 'Erro ao enviar vídeo');
       }
-    } catch {
+    } catch (err) {
+      console.error('Erro ao enviar vídeo:', err);
       setErrorMsg('Falha de conexão ao enviar vídeo');
     } finally {
       setUploadingVideoIdx(null);

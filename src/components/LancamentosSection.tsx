@@ -1,19 +1,49 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Video } from "lucide-react";
+import { ExternalLink, Video } from "lucide-react";
 import { toVideoMedia } from "@/lib/media";
 import type { Lancamento } from "@/lib/lancamentos";
+
+// O embed do Instagram traz uma faixa de perfil no topo e, embaixo, "Ver mais"/curtidas/legenda (altura variável).
+// A moldura tem proporção fixa (vídeo em 4:5) e corta tudo isso; o link para o Instagram é nosso, abaixo.
+const IG_TOPO = 54;
+const IG_EXTRA = 600;
+
+/** Reel do Instagram em moldura de celular: cantos arredondados, sombra, só o vídeo aparece. */
+function InstagramPlayer({ embedSrc, titulo }: { embedSrc: string; titulo: string }) {
+  return (
+    <div
+      data-testid="moldura-instagram"
+      className="relative mx-auto w-full max-w-[340px] overflow-hidden rounded-2xl bg-black shadow-[0_18px_50px_rgba(0,0,0,0.45)] ring-1 ring-white/10"
+      style={{ aspectRatio: "4 / 5" }}
+    >
+      <iframe
+        src={embedSrc}
+        title={titulo}
+        loading="lazy"
+        scrolling="no"
+        className="absolute left-0 w-full border-0"
+        style={{ top: -IG_TOPO, height: `calc(100% + ${IG_TOPO + IG_EXTRA}px)` }}
+        allow="encrypted-media; picture-in-picture; web-share"
+        referrerPolicy="strict-origin-when-cross-origin"
+        allowFullScreen
+      />
+    </div>
+  );
+}
 
 /** Player de um lançamento: embed (YouTube/Vimeo/Instagram) ou arquivo de vídeo. */
 function Player({ item }: { item: Lancamento }) {
   const media = toVideoMedia(item.videoUrl);
   if (media.kind !== "video") return null;
-  const retrato = media.platform === "instagram";
+  if (media.platform === "instagram" && media.embedSrc) {
+    return <InstagramPlayer embedSrc={media.embedSrc} titulo={item.titulo} />;
+  }
 
   return (
     <div
-      className={`overflow-hidden bg-black ${retrato ? "mx-auto aspect-[4/5] max-w-sm" : "aspect-video"}`}
+      className="aspect-video overflow-hidden bg-black"
       style={{ border: "1px solid var(--color-border)" }}
     >
       {media.platform === "file" ? (
@@ -43,6 +73,11 @@ function Player({ item }: { item: Lancamento }) {
     </div>
   );
 }
+
+const ehInstagram = (item: Lancamento) => {
+  const m = toVideoMedia(item.videoUrl);
+  return m.kind === "video" && m.platform === "instagram";
+};
 
 export default function LancamentosSection() {
   const [itens, setItens] = useState<Lancamento[]>([]);
@@ -91,7 +126,7 @@ export default function LancamentosSection() {
 
         <div className="grid gap-8 md:grid-cols-2">
           {itens.map((item) => (
-            <article key={item.id}>
+            <article key={item.id} className={ehInstagram(item) ? "flex h-full flex-col text-center" : undefined}>
               <Player item={item} />
               <h3
                 className="mt-4 text-[var(--color-text)]"
@@ -103,6 +138,17 @@ export default function LancamentosSection() {
                 <p className="mt-1 text-[var(--color-text-muted)]" style={{ fontSize: "var(--text-sm)", lineHeight: 1.6 }}>
                   {item.descricao}
                 </p>
+              )}
+              {ehInstagram(item) && <div className="h-4" aria-hidden="true" />}
+              {ehInstagram(item) && (
+                <a
+                  href={item.videoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mx-auto mt-auto inline-flex items-center gap-2 border border-[var(--color-primary)] px-4 py-2 text-xs font-bold uppercase tracking-widest text-[var(--color-primary)] transition-colors hover:bg-[var(--color-primary)] hover:text-white"
+                >
+                  Ver no Instagram <ExternalLink size={13} aria-hidden="true" />
+                </a>
               )}
             </article>
           ))}

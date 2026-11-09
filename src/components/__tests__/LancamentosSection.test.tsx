@@ -56,4 +56,40 @@ describe("LancamentosSection", () => {
     render(<LancamentosSection />);
     await waitFor(() => expect(document.getElementById("lancamentos")).toBeNull());
   });
+
+  describe("Instagram", () => {
+    const reel = "https://www.instagram.com/reel/Cabc123/";
+
+    it("vira moldura de celular com o embed do reel e botão próprio para o Instagram", async () => {
+      stubFetch([item(1, reel, { descricao: "Residencial novo" })]);
+      const { container } = render(<LancamentosSection />);
+      const moldura = await screen.findByTestId("moldura-instagram");
+      const iframe = container.querySelector("iframe")!;
+      expect(iframe.getAttribute("src")).toBe("https://www.instagram.com/reel/Cabc123/embed");
+      expect(moldura.className).toContain("rounded-2xl");
+      expect(moldura.className).toContain("overflow-hidden"); // esconde as faixas brancas do embed
+      expect(iframe.style.top).toBe("-54px");
+      const link = screen.getByRole("link", { name: /ver no instagram/i });
+      expect(link.getAttribute("href")).toBe(reel);
+      expect(link.getAttribute("target")).toBe("_blank");
+      expect(link.getAttribute("rel")).toContain("noopener");
+    });
+
+    it("YouTube e Vimeo continuam sem moldura nem botão do Instagram", async () => {
+      stubFetch([item(1, "https://youtu.be/abc123")]);
+      render(<LancamentosSection />);
+      await waitFor(() => expect(screen.getByRole("heading", { name: "Lançamentos" })).toBeTruthy());
+      expect(screen.queryByTestId("moldura-instagram")).toBeNull();
+      expect(screen.queryByRole("link", { name: /instagram/i })).toBeNull();
+    });
+
+    it("moldura tem proporção fixa e o iframe passa do fundo, escondendo curtidas e legenda do embed", async () => {
+      stubFetch([item(1, reel)]);
+      const { container } = render(<LancamentosSection />);
+      const moldura = await screen.findByTestId("moldura-instagram");
+      const iframe = container.querySelector("iframe")!;
+      expect(moldura.style.aspectRatio.replace(/\s/g, "")).toBe("4/5");
+      expect(iframe.style.height).toContain("+ 654px");
+    });
+  });
 });

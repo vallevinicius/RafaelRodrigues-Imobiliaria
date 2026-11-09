@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { stat } from "fs/promises";
-import { createReadStream } from "fs";
-import { Readable } from "stream";
+import { streamArquivo } from "@/lib/stream-arquivo";
 import path from "path";
 
 const UPLOADS_ROOT = path.join(process.cwd(), "uploads");
@@ -72,8 +71,7 @@ export async function GET(
       if (start >= info.size || start > end) {
         return new NextResponse(null, { status: 416, headers: { "Content-Range": `bytes */${info.size}` } });
       }
-      const stream = createReadStream(filePath, { start, end });
-      return new NextResponse(Readable.toWeb(stream) as ReadableStream, {
+      return new NextResponse(streamArquivo(filePath, { start, end }), {
         status: 206,
         headers: {
           ...baseHeaders,
@@ -83,8 +81,7 @@ export async function GET(
       });
     }
 
-    const stream = createReadStream(filePath);
-    return new NextResponse(Readable.toWeb(stream) as ReadableStream, {
+    return new NextResponse(streamArquivo(filePath), {
       headers: { ...baseHeaders, "Content-Length": String(info.size) },
     });
   } catch {

@@ -39,3 +39,12 @@ export async function getImoveisSimilares(base: Imovel, limite = 3): Promise<Imo
 
   return rows.map(rowToImovel);
 }
+
+/** Códigos dos imóveis publicados e quando mudaram pela última vez (para o sitemap.xml). */
+export async function getImoveisParaSitemap(): Promise<{ codigo: string; atualizadoEm?: Date }[]> {
+  const rows = await query<{ codigo: string; atualizado_em: Date | null }[]>(
+    'SELECT codigo, atualizado_em FROM imoveis WHERE disponivel = 1 ORDER BY id DESC',
+  );
+
+  return rows.map((r) => ({ codigo: r.codigo, atualizadoEm: r.atualizado_em ?? undefined }));
+}

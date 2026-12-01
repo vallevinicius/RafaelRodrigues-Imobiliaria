@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/db", () => ({ query: vi.fn() }));
 
 import { query } from "@/lib/db";
-import { getImovelByCodigo, getImoveisSimilares } from "@/lib/imoveis-db";
+import { getImovelByCodigo, getImoveisParaSitemap, getImoveisSimilares } from "@/lib/imoveis-db";
 
 const queryMock = vi.mocked(query);
 
@@ -83,5 +83,22 @@ describe("getImoveisSimilares", () => {
   it("propaga erro do banco (a página decide ignorar)", async () => {
     queryMock.mockRejectedValueOnce(new Error("db off"));
     await expect(getImoveisSimilares(base)).rejects.toThrow("db off");
+  });
+});
+
+describe("getImoveisParaSitemap", () => {
+  beforeEach(() => queryMock.mockReset());
+
+  it("lista só imóveis disponíveis, com código e data de atualização", async () => {
+    const data = new Date("2026-11-20T10:00:00Z");
+    queryMock.mockResolvedValueOnce([{ codigo: "TESTE-01", atualizado_em: data }] as never);
+    const lista = await getImoveisParaSitemap();
+    expect(queryMock.mock.calls[0][0]).toMatch(/disponivel\s*=\s*1/);
+    expect(lista).toEqual([{ codigo: "TESTE-01", atualizadoEm: data }]);
+  });
+
+  it("usa undefined quando a data de atualização não existe", async () => {
+    queryMock.mockResolvedValueOnce([{ codigo: "TESTE-02", atualizado_em: null }] as never);
+    expect(await getImoveisParaSitemap()).toEqual([{ codigo: "TESTE-02", atualizadoEm: undefined }]);
   });
 });
